@@ -31,6 +31,7 @@
     comPortrait: $("com-portrait"),
     comSpeech: $("com-speech"),
     linaShake2: $("lina-shake-2"),
+    linaRevealDice: $("lina-reveal-dice"),
     mpSeats: $("mp-seats"),
     bidBanner: $("bid-banner"),
     bidAnnounceWho: $("bid-announce-who"),
@@ -275,6 +276,9 @@
     lastBidAnimKey: "",
     openCallBanner: null,
     openDelayTimer: null,
+    openLiftTimer: null,
+    revealCupsOpen: false,
+    sweepTimers: [],
     lastReveal: null,
     comTimer: null,
     toastTimer: null,
@@ -447,6 +451,13 @@
     el.cupStage.setAttribute("data-peeking", state.isPeeking ? "true" : "false");
     el.cupStage.classList.toggle("is-peeking", state.isPeeking);
     el.viewTable.classList.toggle("is-peeking", state.isPeeking);
+    el.viewTable.classList.toggle("is-reveal-open", !!state.revealCupsOpen);
+    if (state.revealCupsOpen) {
+      renderRevealPlayerDice();
+      renderLinaRevealDice();
+    } else if (el.linaRevealDice) {
+      el.linaRevealDice.innerHTML = "";
+    }
     el.btnPeek.classList.toggle("peeking", state.isPeeking);
     if (state.isPeeking) {
       renderPeekTray();
@@ -456,6 +467,77 @@
     if (s1) s1.textContent = txt;
     if (changed && state.mode === "online" && state.onlineRoom && state.onlineRoom.phase === "playing") {
       sendOnline({ type: "peek", peeking: state.isPeeking });
+    }
+  }
+
+  function stopSweepAnim() {
+    if (state.sweepTimers && state.sweepTimers.length) {
+      for (var i = 0; i < state.sweepTimers.length; i++) clearTimeout(state.sweepTimers[i]);
+      state.sweepTimers = [];
+    }
+    if (el.comPanel) el.comPanel.removeAttribute("data-sweep");
+    if (el.cupWrap) el.cupWrap.removeAttribute("data-sweep");
+  }
+
+  function startSweepAnim(onDone) {
+    stopSweepAnim();
+    // Eased 10-beat tabletop fan-arc sweep (~960ms total): 2 wide sweeps + smooth brake & flat settle
+    var steps = [
+      { l: "1", p: "l", ms: 85 },
+      { l: "2", p: "c", ms: 65 },
+      { l: "3", p: "r", ms: 95 },
+      { l: "4", p: "c", ms: 70 },
+      { l: "1", p: "l", ms: 85 },
+      { l: "2", p: "c", ms: 70 },
+      { l: "3", p: "r", ms: 95 },
+      { l: "4", p: "c", ms: 85 },
+      { l: "5", p: "l", ms: 120 },
+      { l: "6", p: "c", ms: 140 },
+    ];
+    var elapsed = 0;
+    for (var i = 0; i < steps.length; i++) {
+      (function (st) {
+        state.sweepTimers.push(setTimeout(function () {
+          if (el.comPanel && state.mode === "1p") el.comPanel.setAttribute("data-sweep", st.l);
+          if (el.cupWrap) el.cupWrap.setAttribute("data-sweep", st.p);
+        }, elapsed));
+      })(steps[i]);
+      elapsed += steps[i].ms;
+    }
+    state.sweepTimers.push(setTimeout(function () {
+      stopSweepAnim();
+      if (onDone) onDone();
+    }, elapsed));
+  }
+
+  function renderLinaRevealDice() {
+    if (!el.linaRevealDice) return;
+    el.linaRevealDice.innerHTML = "";
+    if (!state.revealCupsOpen || state.mode !== "1p" || !state.players[1] || !state.players[1].dice.length) return;
+    var dice = state.players[1].dice;
+    var rev = state.lastReveal;
+    for (var i = 0; i < dice.length; i++) {
+      var d = dice[i];
+      var img = document.createElement("img");
+      img.src = CFG.assets.dice[d - 1];
+      img.alt = String(d);
+      img.className = "pixel-art";
+      if (rev && (d === rev.face || (rev.wildActive && d === 1))) {
+        img.classList.add("is-match");
+      }
+      el.linaRevealDice.appendChild(img);
+    }
+  }
+
+  function renderRevealPlayerDice() {
+    renderPeekTray();
+    var rev = state.lastReveal;
+    if (!rev || !el.peekDiceRow) return;
+    var imgs = el.peekDiceRow.querySelectorAll("img");
+    var myDice = getMyDice();
+    for (var i = 0; i < imgs.length && i < myDice.length; i++) {
+      var d = myDice[i];
+      imgs[i].classList.toggle("is-match", d === rev.face || (rev.wildActive && d === 1));
     }
   }
 
@@ -847,8 +929,8 @@
     var tableBg = el.viewTable.querySelector(":scope > .bg-img");
     if (tableBg) {
       var bgSrc = state.mode === "online"
-        ? "assets/ps1/bg-table-online-v5.webp?v=20270103a"
-        : "assets/ps1/bg-table-1p-v5.webp?v=20270103a";
+        ? "assets/ps1/bg-table-online-v5.webp?v=20270103b"
+        : "assets/ps1/bg-table-1p-v5.webp?v=20270103b";
       if (tableBg.getAttribute("src") !== bgSrc) tableBg.setAttribute("src", bgSrc);
     }
 
@@ -856,7 +938,8 @@
     stage.classList.toggle("is-compact", compact);
     var gap = compact ? 3 : 5;
     var hintH = compact ? 25 : 28;
-    var bidH = compact ? 58 : 80;
+    var hasHeroBid = !!(state.currentBid || state.openCallBanner);
+    var bidH = hasHeroBid ? (compact ? 58 : 80) : (compact ? 36 : 44);
     var topEnd = 0;
 
     if (state.mode === "1p") {
@@ -919,7 +1002,7 @@
     var topMaxForTray = (totalZoneH - hintH - 4) - size * 0.81;
     // Tight vertical rhythm: bias slightly closer to bid banner (40% of spare space above, 60% below)
     var spare = Math.max(0, topMaxForTray - topMinForLift);
-    var top = topMinForLift + spare * 0.35;
+    var top = topMinForLift + spare * (compact ? 0.28 : 0.16);
     // Make sure arm bottom (top + 1.137 * size) >= totalZoneH - 1
     if (top + size * 1.137 < totalZoneH) {
       top = Math.min(topMaxForTray, totalZoneH - size * 1.137);
@@ -1013,7 +1096,7 @@
         el.stageHint.textContent = isMyTurnNow() ? t.onlineYourTurn : t.cupRolledHint;
       }
     } else if (state.phase === "reveal") {
-      el.stageHint.textContent = state.openCallBanner ? t.openAnnounceBy(state.openCallBanner.callerName) : "";
+      el.stageHint.textContent = "";
     } else {
       el.stageHint.textContent = t.cupRolledHint;
     }
@@ -1022,6 +1105,13 @@
     el.dockRoll.hidden = state.phase !== "roll";
     el.dockBid.hidden = state.phase !== "bid" && state.phase !== "com_think";
     el.dockReveal.hidden = state.phase !== "reveal";
+    el.viewTable.classList.toggle("is-reveal-open", !!state.revealCupsOpen);
+    if (state.revealCupsOpen) {
+      renderRevealPlayerDice();
+      renderLinaRevealDice();
+    } else if (el.linaRevealDice) {
+      el.linaRevealDice.innerHTML = "";
+    }
 
     el.btnRoll.disabled = state.isShaking;
     syncPickerToMinValid();
@@ -1059,6 +1149,9 @@
     clearTimeout(state.comTimer);
     clearTimeout(state.comActionTimer);
     clearTimeout(state.openDelayTimer);
+    clearTimeout(state.openLiftTimer);
+    stopSweepAnim();
+    state.revealCupsOpen = false;
     state.openCallBanner = null;
     state.lastBidAnimKey = "";
     setPeeking(false);
@@ -1089,7 +1182,7 @@
     AudioMgr.playShake();
     renderGameUI();
 
-    setTimeout(function () {
+    startSweepAnim(function () {
       state.isShaking = false;
       el.cupWrap.classList.remove("is-shaking");
       state.players[0].dice = rollSixDice();
@@ -1104,7 +1197,7 @@
           setLinaAction("smirk");
         }
       }, 1150);
-    }, CFG.shakeDurationMs);
+    });
   }
 
   function submitBid1p(qty, face) {
@@ -1166,21 +1259,32 @@
       bidHeld: bidHeld,
     };
 
-    if (loserIdx === 1) {
-      setComReaction("shock", L().comLoseLine, "shock");
-    } else {
-      setComReaction("smirk", L().comWinLine, "smirk");
-    }
-
     clearTimeout(state.openDelayTimer);
+    clearTimeout(state.openLiftTimer);
+    state.revealCupsOpen = false;
+    // Beat 1: Call 開! — cups still closed, suspenseful line (no premature win/lose spoiler)
+    setComReaction("neutral", L().openVerifying || "開盅！來看看誰在說謊…", "idle");
     state.openCallBanner = { id: Date.now(), callerName: playerName(state.players[callerIdx]) };
     renderGameUI();
+
+    // Beat 2: Lift BOTH cups on the table so player can verify both 6-dice hands
+    state.openLiftTimer = setTimeout(function () {
+      state.revealCupsOpen = true;
+      if (loserIdx === 1) {
+        setComReaction("shock", L().comLoseLine, "open");
+      } else {
+        setComReaction("smirk", L().comWinLine, "open");
+      }
+      renderGameUI();
+    }, 360);
+
+    // Beat 3: Show result summary card (both cups remain open underneath)
     state.openDelayTimer = setTimeout(function () {
       state.openCallBanner = null;
       if (loserIdx === 1) AudioMgr.playWin();
       else AudioMgr.playLose();
       renderGameUI();
-    }, 650);
+    }, 1500);
   }
 
   // --- Online Multiplayer Rooms (Cloudflare Worker + Durable Object) ---
