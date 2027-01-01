@@ -459,6 +459,7 @@
       el.linaRevealDice.innerHTML = "";
     }
     el.btnPeek.classList.toggle("peeking", state.isPeeking);
+    layoutTable();
     if (state.isPeeking) {
       renderPeekTray();
     }
@@ -535,7 +536,7 @@
     for (var i = 0; i < dice.length; i++) {
       var d = dice[i];
       var img = document.createElement("img");
-      img.src = CFG.assets.dice[d - 1];
+      img.src = "assets/ps1/die-cube-v8-" + d + ".png?v=20270103d";
       img.alt = String(d);
       img.className = "pixel-art";
       if (rev && (d === rev.face || (rev.wildActive && d === 1))) {
@@ -582,7 +583,7 @@
       var val = dice[i];
       counts[val]++;
       var img = document.createElement("img");
-      img.src = CFG.assets.dice[val - 1];
+      img.src = "assets/ps1/die-cube-v8-" + val + ".png?v=20270103d";
       img.alt = String(val);
       img.className = "pixel-art peek-die-spot";
       img.style.setProperty("--spot", String(i));
@@ -744,7 +745,10 @@
         var pill = document.createElement("span");
         pill.className = "mp-seat-peek-pill";
         pill.setAttribute("data-testid", "mp-peek-indicator");
-        pill.textContent = t.playerPeeking(playerName(p));
+        var peekLabels = { "zh": "看骰子中…", "en": "Peeking…", "ja": "確認中…", "ko": "확인 중…" };
+        pill.textContent = peekLabels[state.lang] || t.playerPeeking(playerName(p));
+        pill.title = t.playerPeeking(playerName(p));
+        pill.setAttribute("aria-label", pill.title);
         seat.appendChild(pill);
       }
 
@@ -754,7 +758,7 @@
       glow.className = "mp-seat-dice-peek-glow";
       cupWrap.appendChild(glow);
       var cupImg = document.createElement("img");
-      cupImg.src = CFG.assets.cupClosed;
+      cupImg.src = "assets/ps1/mp-cup-v8.webp?v=20270103d";
       cupImg.alt = "";
       cupImg.className = "mp-seat-cup pixel-art";
       cupWrap.appendChild(cupImg);
@@ -989,12 +993,56 @@
       stage.style.setProperty("--mp-cols", String(count));
       var cupH = compact ? 52 : 78;
       if (count >= 4) cupH = compact ? 48 : 68;
+// Keep opponents on the far table surface, below the existing background's rim.
+      var mpBg = tableBg;
+      var mpBox = el.mpSeats.getBoundingClientRect();
+      var mpWidth = el.mpSeats.clientWidth || rect.width;
+      var bgRect = mpBg ? mpBg.getBoundingClientRect() : view;
+      var nw = (mpBg && mpBg.naturalWidth) || 1024;
+      var nh = (mpBg && mpBg.naturalHeight) || 1536;
+      var cover = Math.max(bgRect.width / nw, bgRect.height / nh);
+      var drawnW = nw * cover, drawnH = nh * cover;
+      var drawnX = bgRect.left + (bgRect.width - drawnW) / 2;
+      var drawnY = bgRect.top;
+      function onlineRim(screenX) {
+        var fx = (screenX - drawnX) / drawnW;
+        var t = (fx - 0.5) / 0.5;
+        return drawnY + drawnH * (0.250 + 0.024 * t * t);
+      }
+      var seatLayouts = {
+        1: [0.50],
+        2: [0.28, 0.72],
+        3: [0.17, 0.50, 0.83],
+        4: [0.125, 0.375, 0.625, 0.875],
+        5: [0.10, 0.30, 0.50, 0.70, 0.90],
+        6: [0.085, 0.25, 0.415, 0.585, 0.75, 0.915]
+      };
+      var positions = seatLayouts[Math.min(6, count)] || seatLayouts[6];
+      var seatW = Math.min(112, mpWidth / count - 2);
+      cupH = compact ? 32 : (H >= 700 ? 52 : 40);
+      if (count >= 4) cupH -= compact ? 2 : 4;
+      cupH = Math.round(cupH);
       set("--mp-cup-h", cupH);
-      var indicatorH = count >= 4 ? (compact ? 32 : 34) : (compact ? 20 : 22);
-      var mpH = 2 + cupH + 2 + 21 + indicatorH;
-      Array.prototype.forEach.call(el.mpSeats.children, function (seat) {
-        mpH = Math.max(mpH, seat.offsetHeight + 4);
+      var nameH = compact ? 17 : 19;
+      var peekH = compact ? 14 : 16;
+      var seatHeight = cupH + 3 + nameH + 2 + peekH;
+      var lowestSeat = 0;
+      Array.prototype.forEach.call(el.mpSeats.children, function (seat, i) {
+        var fx = positions[i] === undefined ? (i + 0.5) / count : positions[i];
+        var center = fx * mpWidth;
+        var side = Math.abs(fx - 0.5) * 2;
+        var cupW = cupH * 373 / 394;
+        var screenCupCenter = mpBox.left + center;
+        var rim = Math.max(onlineRim(screenCupCenter - cupW / 2), onlineRim(screenCupCenter + cupW / 2));
+        var seatTop = Math.max(2, rim - mpBox.top + (compact ? 4 : 7) + side * (compact ? 3 : 6));
+        seat.style.setProperty("--seat-x", Math.round((center - seatW / 2) * 100) / 100 + "px");
+        seat.style.setProperty("--seat-y", Math.round(seatTop * 100) / 100 + "px");
+        seat.style.setProperty("--seat-w", Math.round(seatW * 100) / 100 + "px");
+        seat.style.setProperty("--seat-cup-h", Math.round(cupH * (1 + side * 0.04) * 100) / 100 + "px");
+        lowestSeat = Math.max(lowestSeat, seatTop + seatHeight + 2);
       });
+      var mpTop = lowestSeat || (onlineRim(mpBox.left + mpWidth / 2) - rect.top + seatHeight);
+      var mpH = mpTop;
       set("--mp-h", mpH);
       topEnd = mpH;
     }
@@ -1029,6 +1077,40 @@
     size = Math.max(120, Math.floor(size));
     // Dead-center the tray (tray cx = 0.5015 of S)
     var left = Math.round((W - size) / 2);
+
+    // v8: enlarge the whole player group, including its dice, in both game modes.
+    var zoneBanner = el.bidBanner.getBoundingClientRect();
+    var zoneUpper = Math.max(0, zoneBanner.bottom - rect.top - playerTop + (compact ? 3 : 5));
+    var zoneLower = totalZoneH - hintH - (compact ? 1 : 2);
+    [el.stageHint, el.peekSummary].forEach(function (node) {
+      if (!node) return;
+      var nr = node.getBoundingClientRect();
+      if (nr.height > 0) zoneLower = Math.min(zoneLower, nr.top - rect.top - playerTop - (compact ? 3 : 5));
+    });
+    var zoneSpace = Math.max(60, zoneLower - zoneUpper);
+    var liftedNow = !!(state.isPeeking || state.revealCupsOpen);
+    var closedArtTop = 0.338;
+    var liftArtTop = 0.267;
+    var artBottom = 0.801;
+    var desiredSize = size * 1.50;
+    // Allow a small leftward adjustment of the lifted hand on narrow phones.
+    var widthLimit = Math.min((W - 16) / 0.68, (W / 2 + W * 0.035 - 4) / (0.870 - 0.5015));
+    el.viewTable.classList.toggle("player-labels-left", W < 440);
+    var closedFit = zoneSpace / (artBottom - closedArtTop);
+    var closedSize = Math.min(desiredSize, closedFit, widthLimit);
+    size = Math.floor(closedSize);
+    // Center the closed cup + tray in the same zone marked by the boss.
+    top = (zoneUpper + zoneLower) / 2 - size * (closedArtTop + artBottom) / 2;
+    if (liftedNow) {
+      size = Math.floor(Math.min(size, zoneSpace / (artBottom - liftArtTop)));
+      top = (zoneUpper + zoneLower) / 2 - size * (closedArtTop + artBottom) / 2;
+      if (top + size * liftArtTop < zoneUpper) top = zoneUpper - size * liftArtTop;
+      if (top + size * artBottom > zoneLower) top = zoneLower - size * artBottom;
+    }
+    left = Math.round(W / 2 - size * 0.5015);
+    if (liftedNow && left + size * 0.870 > W - 4) {
+      left = Math.floor(W - 4 - size * 0.870);
+    }
 
     set("--hand-size", size);
     set("--hand-left", left);
@@ -1426,11 +1508,12 @@
     state.isShaking = true;
     el.cupWrap.classList.add("is-shaking");
     AudioMgr.playShake();
-    setTimeout(function () {
+    renderGameUI();
+    startSweepAnim(function () {
       state.isShaking = false;
       el.cupWrap.classList.remove("is-shaking");
       renderGameUI();
-    }, 900);
+    });
   }
 
   function handleOnlineMessage(msg) {
@@ -1900,6 +1983,8 @@
   el.btnRevealNext.addEventListener("click", handleNextRoundClick);
 
   window.addEventListener("resize", scheduleTableLayout);
+  var layoutBackground = el.viewTable.querySelector(":scope > .bg-img");
+  if (layoutBackground) layoutBackground.addEventListener("load", scheduleTableLayout);
   if (window.ResizeObserver) {
     var tableResizeObserver = new ResizeObserver(scheduleTableLayout);
     tableResizeObserver.observe(el.cupStage);

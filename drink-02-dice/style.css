@@ -3838,3 +3838,157 @@ html[lang="ja"] .view-table .bid-actions-grid {
    max-width: calc(100% - 140px) !important;
  }
 }
+
+
+/* v8: regenerated lift pose on a wider canvas so the forearm exits the game. */
+.view-table .player-seat .hand-stage .hand-layer.hand-lift {
+  width: 151.041667%;
+  height: 145.833333%;
+  object-fit: fill;
+}
+
+/* True cube dice, fully inside the player's tray. */
+.view-table .player-seat .hand-stage .peek-dice-row img {
+  position: absolute;
+  width: 7.422%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  max-width: none;
+  object-fit: contain;
+  transform: translate(-50%, -50%) !important;
+  border-radius: 0;
+  outline: none !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 2px 1px rgba(12,0,5,.95)) drop-shadow(0 3px 3px rgba(12,0,5,.65));
+}
+.view-table .player-seat .hand-stage .peek-dice-row img:nth-child(1) { left: 42.871%; top: 59.863%; z-index: 1; }
+.view-table .player-seat .hand-stage .peek-dice-row img:nth-child(2) { left: 50.098%; top: 59.375%; z-index: 1; }
+.view-table .player-seat .hand-stage .peek-dice-row img:nth-child(3) { left: 57.324%; top: 59.863%; z-index: 1; }
+.view-table .player-seat .hand-stage .peek-dice-row img:nth-child(4) { left: 42.871%; top: 67.773%; z-index: 2; }
+.view-table .player-seat .hand-stage .peek-dice-row img:nth-child(5) { left: 50.098%; top: 68.262%; z-index: 2; }
+.view-table .player-seat .hand-stage .peek-dice-row img:nth-child(6) { left: 57.324%; top: 67.773%; z-index: 2; }
+.view-table .player-seat .hand-stage .peek-dice-row img.is-match {
+  filter: drop-shadow(0 0 1px rgba(255,227,163,1)) drop-shadow(0 2px 1px rgba(12,0,5,.95));
+}
+.view-table[data-mode="1p"] .lina-stage .lina-reveal-dice img {
+  border-radius: 0;
+  outline: none !important;
+  box-shadow: none !important;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+}
+.view-table[data-mode="1p"] .lina-stage .lina-reveal-dice img.is-match {
+  filter: drop-shadow(0 0 1px rgba(255,227,163,1)) drop-shadow(0 1px 1px rgba(10,0,5,.8));
+}
+.view-table[data-mode="1p"] .lina-stage .lina-reveal-die:nth-child(1) { transform: none; z-index: 1; }
+.view-table[data-mode="1p"] .lina-stage .lina-reveal-die:nth-child(2) { transform: none; z-index: 1; }
+.view-table[data-mode="1p"] .lina-stage .lina-reveal-die:nth-child(3) { transform: none; z-index: 1; }
+.view-table[data-mode="1p"] .lina-stage .lina-reveal-die:nth-child(4) { transform: none; z-index: 2; }
+.view-table[data-mode="1p"] .lina-stage .lina-reveal-die:nth-child(5) { transform: none; z-index: 2; }
+.view-table[data-mode="1p"] .lina-stage .lina-reveal-die:nth-child(6) { transform: none; z-index: 2; }
+
+/* Online opponents on the far and side areas of the existing table. */
+.view-table[data-mode="online"] .cup-stage .mp-seats {
+  display: block;
+  padding: 0;
+  overflow: visible;
+}
+.view-table[data-mode="online"] .cup-stage .mp-seats .mp-seat {
+  position: absolute;
+  inset: auto;
+  left: var(--seat-x, 0px);
+  top: var(--seat-y, 0px);
+  width: var(--seat-w, 80px);
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  isolation: isolate;
+}
+.view-table[data-mode="online"] .cup-stage .mp-seats .mp-seat::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(var(--seat-cup-h, var(--mp-cup-h, 40px)) - 5px);
+  width: calc(var(--seat-cup-h, var(--mp-cup-h, 40px)) * 1.08);
+  height: 9px;
+  transform: translateX(-45%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(8,0,5,.9) 0%, rgba(8,0,5,.6) 42%, rgba(8,0,5,0) 72%);
+  z-index: -1;
+  pointer-events: none;
+}
+.view-table[data-mode="online"] .cup-stage .mp-seats .mp-seat-cup-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  width: calc(var(--seat-cup-h, var(--mp-cup-h, 40px)) * .9467);
+  max-width: none;
+  height: var(--seat-cup-h, var(--mp-cup-h, 40px));
+  margin: 0 0 1px;
+  filter: none;
+  transform: none;
+}
+.view-table[data-mode="online"] .cup-stage .mp-seats .mp-seat-cup {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: contain;
+  object-position: center bottom;
+}
+.view-table[data-mode="online"] .cup-stage .mp-seats .mp-seat.is-peeking .mp-seat-cup-wrap {
+  animation: mpCupPeekV8 .85s ease-in-out infinite;
+  transform: translateY(-2px);
+}
+@keyframes mpCupPeekV8 {
+  0%,100% { transform: translateY(-1px) rotate(-2deg); }
+  50% { transform: translateY(-3px) rotate(-3deg); }
+}
+.view-table[data-mode="online"] .cup-stage .mp-seats .mp-seat-name {
+  width: auto;
+  min-width: 44px;
+  max-width: 100%;
+  height: 19px;
+  padding: 0 5px;
+  font-size: 11px;
+  line-height: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.view-table[data-mode="online"] .cup-stage .mp-seats .mp-seat-peek-pill {
+  width: max-content;
+  max-width: 100%;
+  height: 16px;
+  padding: 0 3px;
+  font-size: 9px;
+  line-height: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: none;
+}
+@media (max-height: 700px) {
+ .view-table[data-mode="online"] .cup-stage .mp-seats .mp-seat-name {
+   height: 17px; font-size: 10px; line-height: 15px;
+ }
+ .view-table[data-mode="online"] .cup-stage .mp-seats .mp-seat-peek-pill {
+   height: 14px; font-size: 8.5px; line-height: 12px;
+ }
+}
+@media (prefers-reduced-motion: reduce) {
+ .view-table[data-mode="online"] .cup-stage .mp-seats .mp-seat.is-peeking .mp-seat-cup-wrap {
+   animation: none; transform: none;
+ }
+}
+
+/* On phones, keep bottom labels to the left of the enlarged forearm. */
+.view-table.player-labels-left .player-seat .stage-hint,
+.view-table.player-labels-left .player-seat .peek-summary {
+ left: 10px !important;
+ right: auto !important;
+ transform: none !important;
+ width: max-content !important;
+ max-width: calc(100% - 20px) !important;
+}
