@@ -2,13 +2,19 @@
   "use strict";
 
   const config = window.GAME_CONFIG;
-  const { text, colors, assets } = config;
+  const locales = window.GAME_LOCALES;
+  const { colors, assets } = config;
   const $ = selector => document.querySelector(selector);
   const $$ = selector => document.querySelectorAll(selector);
   const board = $(".board");
   const pad = $(".tip-pad");
   const empty = $(".tip-empty");
-  const count = $(".tip-count");
+  const countBox = $(".tip-count");
+  const count = $(".tip-count b");
+  const game = $(".game");
+  const cover = $(".cover");
+  const playScreen = $(".play-screen");
+  const track = $("#player-track");
   const beam = $(".tip-beam");
   const hint = $(".hint");
   const banner = $(".tod-banner");
@@ -20,12 +26,33 @@
   const again = $("#again");
   const dialog = $("#instructions");
 
+  const langKey = "liangyuan-tod-lang";
+  const supported = ["zh", "en", "ja", "ko"];
+
+  function detectLang() {
+    try {
+      const saved = window.localStorage.getItem(langKey);
+      if (supported.includes(saved)) return saved;
+    } catch { /* 本機或隱私模式可能拒絕儲存 */ }
+    const nav = String(navigator.language || navigator.userLanguage || "").toLowerCase();
+    if (nav.startsWith("ja")) return "ja";
+    if (nav.startsWith("ko")) return "ko";
+    if (nav.startsWith("en")) return "en";
+    if (nav.startsWith("zh")) return "zh";
+    return "zh";
+  }
+
+  let lang = detectLang();
+  let locale = locales[lang];
+  let text = locale.text;
+
   const sources = {};
   function showArt(img, key) {
     img.dataset.art = key;
     img.hidden = !sources[key];
     if (sources[key]) img.src = sources[key];
     else img.removeAttribute("src");
+    if (key === "cover" && neonFx) neonFx.classList.toggle("is-ready", Boolean(sources[key]));
   }
 
   function updateArt(key) {
@@ -91,7 +118,16 @@
   let sim = readBool(simKey, config.simDefault);
   let soundEnabled = !readBool(soundKey, !config.soundDefault);
   let level = readLevel();
+  let players = config.defaultPlayers;
   let audio;
+  let gestured = false;
+  const neonFx = $(".neon-fx");
+  const neonOff = $$(".neon-off");
+  const neonParts = ["ryoen", "truth-t1", "truth-r", "truth-u", "truth-t2", "truth-h", "or", "question", "dare-d", "dare-a", "dare-r", "dare-e", "heart-ryoen", "heart-or", "arrows", "star", "swirl-left", "swirl-right"];
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let neonTimer = 0;
+  let neonStepTimer = 0;
+  let neonRunning = false;
 
   function resumeAudio() {
     const Context = window.AudioContext || window.webkitAudioContext;
@@ -130,24 +166,137 @@
     catch { /* 裝置不支援震動時略過 */ }
   }
 
+  function buzz() {
+    if (!gestured || !soundEnabled) return;
+    play("buzz");
+  }
+
+  function clearNeonOff() {
+    neonOff.forEach(img => img.classList.remove("is-off"));
+    $$(".neon-lit").forEach(img => img.classList.remove("is-off"));
+    if (neonFx) neonFx.dataset.flicker = "";
+  }
+
+  function setNeonOff(zone, off) {
+    if (!neonFx) return;
+    if (zone === "all") {
+      $$(".neon-lit").forEach(img => img.classList.toggle("is-off", off));
+      neonOff.forEach(img => img.classList.toggle("is-off", false));
+      const all = neonFx.querySelector('.neon-off[data-zone="all"]');
+      if (all) all.classList.toggle("is-off", off);
+    } else {
+      const lit = neonFx.querySelector('.neon-lit[data-zone="' + zone + '"]');
+      const dark = neonFx.querySelector('.neon-off[data-zone="' + zone + '"]');
+      if (lit) lit.classList.toggle("is-off", off);
+      if (dark) dark.classList.toggle("is-off", off);
+    }
+    neonFx.dataset.flicker = off ? zone : "";
+  }
+
+  function stopNeon() {
+    neonRunning = false;
+    window.clearTimeout(neonTimer);
+    window.clearTimeout(neonStepTimer);
+    neonTimer = 0;
+    neonStepTimer = 0;
+    clearNeonOff();
+    neonFx?.classList.remove("is-live");
+  }
+
+  function scheduleNeon() {
+    if (!neonRunning) return;
+    const wait = 3000 + Math.random() * 4000;
+    neonTimer = window.setTimeout(runNeonFlicker, wait);
+  }
+
+  function runNeonFlicker() {
+    if (!neonRunning || cover.hidden || document.hidden) return;
+    const zone = Math.random() < 0.16 ? "all" : neonParts[Math.floor(Math.random() * neonParts.length)];
+    const total = 150 + Math.random() * 450;
+    const pulses = total < 260 ? 2 : (Math.random() < 0.5 ? 3 : 4);
+    const steps = [];
+    for (let p = 0; p < pulses; p++) {
+      steps.push(true, false);
+    }
+    const slice = total / steps.length;
+    let i = 0;
+    const tick = () => {
+      if (!neonRunning) return;
+      const off = steps[i];
+      setNeonOff(zone, off);
+      if (off && i === 0) buzz();
+      i += 1;
+      if (i < steps.length) neonStepTimer = window.setTimeout(tick, slice);
+      else scheduleNeon();
+    };
+    tick();
+  }
+
+  function startNeon() {
+    stopNeon();
+    if (!neonFx || reduceMotion.matches || cover.hidden) return;
+    neonRunning = true;
+    neonFx.classList.add("is-live");
+    scheduleNeon();
+  }
+
+  function fillRules() {
+    const list = $("dialog ol");
+    list.replaceChildren();
+    for (const line of text.rulesLines) {
+      const li = document.createElement("li");
+      li.textContent = line;
+      list.append(li);
+    }
+  }
+
+  function applyLanguage(next) {
+    lang = supported.includes(next) ? next : "zh";
+    locale = locales[lang];
+    text = locale.text;
+    try { window.localStorage.setItem(langKey, lang); }
+    catch { /* 保留本頁設定 */ }
+    document.documentElement.lang = locale.htmlLang;
+    document.title = text.pageTitle;
+    const desc = document.querySelector('meta[name="description"]');
+    if (desc) desc.content = text.description;
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.content = text.pageTitle;
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) ogDesc.content = text.description;
+    $$("[data-text]").forEach(el => { el.textContent = text[el.dataset.text]; });
+    $(".seg").setAttribute("aria-label", text.levelLabel);
+    $(".lang-switch").setAttribute("aria-label", text.langLabel);
+    $("#players-prev").setAttribute("aria-label", text.playersPrev);
+    $("#players-next").setAttribute("aria-label", text.playersNext);
+    $("#back").setAttribute("aria-label", text.back);
+    $("#rules").setAttribute("aria-label", text.rules);
+    $("#reset").setAttribute("aria-label", text.reset);
+    $$(".lang-switch [data-lang]").forEach(button => {
+      const on = button.dataset.lang === lang;
+      button.classList.toggle("is-on", on);
+      button.setAttribute("aria-pressed", String(on));
+    });
+    fillRules();
+    renderControls();
+    render();
+  }
+
   function renderControls() {
-    $("#sound").textContent = soundEnabled ? text.soundOn : text.soundOff;
     $("#sound").setAttribute("aria-pressed", String(soundEnabled));
-    $("#sim").textContent = sim ? text.simOn : text.simOff;
-    $("#sim").classList.toggle("primary", sim);
+    $("#sound").setAttribute("aria-label", soundEnabled ? text.soundOn : text.soundOff);
+    $("#sim span").textContent = sim ? text.simOn : text.simOff;
+    $("#sim").classList.toggle("is-on", sim);
     $("#sim").setAttribute("aria-pressed", String(sim));
-    $$("[data-level]").forEach(button => {
+    $$(".seg [data-level]").forEach(button => {
       const on = button.dataset.level === level;
       button.classList.toggle("is-on", on);
       button.setAttribute("aria-pressed", String(on));
       button.disabled = phase === "scan" || phase === "card";
     });
-    empty.replaceChildren();
-    for (const sentence of (sim ? text.emptySim : text.emptyTouch).match(/[^。]+。?/g) || []) {
-      const line = document.createElement("span");
-      line.textContent = sentence;
-      empty.append(line);
-    }
+    $("#players-prev").disabled = players <= config.minFingers;
+    $("#players-next").disabled = players >= config.maxFingers;
+    empty.textContent = (sim ? text.emptySim : text.emptyTouch).replaceAll("{n}", String(players));
   }
 
   const fingers = new Map();
@@ -208,16 +357,21 @@
     const revealed = phase === "choose" || phase === "card";
     board.dataset.phase = phase;
     board.dataset.kind = drawn?.kind || "";
+    board.dataset.level = level;
     pad.classList.toggle("is-scan", phase === "scan");
     empty.hidden = fingers.size !== 0;
-    count.hidden = phase !== "countdown";
-    beam.hidden = phase !== "scan";
+    countBox.hidden = phase !== "countdown";
+    if (beam) beam.hidden = phase !== "scan";
     let suffix = "";
     if (phase === "settle") suffix = text.settling;
     else if (phase === "countdown") suffix = text.counting;
     else if (phase === "scan") suffix = text.scanning;
-    hint.textContent = overflow ? text.full :
-      text.count.replaceAll("{n}", String(fingers.size)) + suffix;
+    if (overflow) hint.textContent = text.full.replaceAll("{n}", String(players));
+    else if (fingers.size > 0 && fingers.size < players) {
+      hint.textContent = text.needMore.replaceAll("{n}", String(players - fingers.size));
+    } else {
+      hint.textContent = text.count.replaceAll("{n}", String(fingers.size)) + suffix;
+    }
     const showWinner = revealed && winner && fingers.has(winner.id);
     banner.hidden = !revealed;
     banner.textContent = revealed && winner ? text.winner.replaceAll("{n}", String(winner.n)) : "";
@@ -230,9 +384,6 @@
       cardKind.textContent = levelName + " · " + (drawn.kind === "truth" ? text.cardTruth : text.cardDare);
       cardPrompt.textContent = drawn.prompt;
       cardPenalty.textContent = text.penalty.replaceAll("{n}", String(drawn.penalty));
-      $$(".card-art").forEach(img => {
-        img.hidden = img.dataset.art !== (drawn.kind === "truth" ? "cardTruth" : "cardDare") || !sources[img.dataset.art];
-      });
     }
     for (const f of fingers.values()) {
       const won = showWinner && f.id === winner.id;
@@ -314,7 +465,7 @@
   }
 
   function readyCount() {
-    return fingers.size >= config.minFingers && fingers.size <= config.maxFingers;
+    return fingers.size === players;
   }
 
   function armRound() {
@@ -335,7 +486,7 @@
 
   function addFinger(id, type, point) {
     if (fingers.has(id) || locked()) return;
-    if (fingers.size >= config.maxFingers) {
+    if (fingers.size >= players) {
       overflow = true;
       render();
       return;
@@ -349,13 +500,11 @@
     el.style.setProperty("--ring", color.ring);
     el.style.setProperty("--number", color.ink);
     el.style.animationDelay = n * 80 + "ms";
-    el.textContent = n;
-    for (const key of ["fingerRing", "winnerMark"]) {
-      const img = new Image();
-      img.alt = "";
-      showArt(img, key);
-      el.append(img);
-    }
+    const badge = document.createElement("span");
+    badge.textContent = n;
+    el.append(badge);
+    el.insertAdjacentHTML("beforeend",
+      '<svg viewBox="0 0 60 40" aria-hidden="true"><path d="M6 12 L18 22 L30 6 L42 22 L54 12 L49 34 L11 34 Z" fill="#FFD89A" stroke="#6a3a12" stroke-width="2" stroke-linejoin="round"/><circle cx="30" cy="22" r="3.4" fill="#FF828C"/></svg>');
     const finger = { id, type, el, n };
     fingers.set(id, finger);
     position(finger, point.x, point.y);
@@ -374,7 +523,7 @@
       fingers.delete(f.id);
       f.el.remove();
     }
-    overflow = fingers.size > config.maxFingers;
+    overflow = fingers.size > players;
     armRound();
   }
 
@@ -383,7 +532,7 @@
   }
 
   function drawCard(kind) {
-    const bank = config.banks[level][kind];
+    const bank = locale.banks[level][kind];
     const seen = used[level][kind];
     const unused = bank.map((_, i) => i).filter(i => !seen.has(i));
     if (!unused.length) seen.clear();
@@ -392,7 +541,7 @@
     seen.add(index);
     const item = bank[index];
     const drinks = randInt(config.drinkMin, config.drinkMax);
-    const side = pick(["左邊", "右邊"]);
+    const side = pick([locale.sides.left, locale.sides.right]);
     const isDrink = item && item.kind === "drink";
     const penalty = isDrink ? drinks : config.penaltyCups[level];
     const prompt = fill(typeof item === "string" ? item : item.text, {
@@ -480,7 +629,15 @@
   function onUp(event) {
     if (event.pointerType === "mouse") return;
     const f = fingers.get(event.pointerId);
-    if (!f || f.released) return;
+    if (!f) {
+      // 人數已滿時多放的手指放開後，提示改回目前手指數
+      if (overflow && fingers.size <= players) {
+        overflow = false;
+        render();
+      }
+      return;
+    }
+    if (f.released) return;
     lastTouchAt = performance.now();
     removeFingers([f]);
   }
@@ -531,7 +688,11 @@
     }
     document.addEventListener("touchstart", onTouchStart, { passive: false });
     document.addEventListener("touchcancel", onTouchCancel);
-    for (const name of ["touchmove", "gesturestart", "gesturechange", "gestureend",
+    document.addEventListener("touchmove", event => {
+      if (event.target.closest?.(".player-track, dialog, .tod-card")) return;
+      event.preventDefault();
+    }, { passive: false });
+    for (const name of ["gesturestart", "gesturechange", "gestureend",
       "contextmenu", "selectstart", "dblclick"]) {
       document.addEventListener(name, event => event.preventDefault(), { passive: false });
     }
@@ -546,23 +707,98 @@
     else window.addEventListener("resize", fitFingers);
   }
 
+  function setPlayers(next, scroll) {
+    players = Math.min(config.maxFingers, Math.max(config.minFingers, next));
+    track.querySelectorAll("button").forEach(button => {
+      button.classList.toggle("is-on", Number(button.dataset.players) === players);
+    });
+    if (scroll) {
+      track.querySelector('[data-players="' + players + '"]')
+        ?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+    }
+    renderControls();
+  }
+
+  function nearestPlayers() {
+    const mid = track.getBoundingClientRect().left + track.clientWidth / 2;
+    let best = players;
+    let distance = Infinity;
+    track.querySelectorAll("button").forEach(button => {
+      const rect = button.getBoundingClientRect();
+      const d = Math.abs(rect.left + rect.width / 2 - mid);
+      if (d < distance) {
+        distance = d;
+        best = Number(button.dataset.players);
+      }
+    });
+    return best;
+  }
+
+  function showCover() {
+    if (dialog.open) dialog.close();
+    cover.classList.remove("is-leaving");
+    clearRound();
+    nextNumber = 1;
+    game.dataset.screen = "cover";
+    cover.hidden = false;
+    playScreen.hidden = true;
+    setPlayers(players, true);
+    startNeon();
+  }
+
+  function startPlay() {
+    if (cover.classList.contains("is-leaving")) return;
+    stopNeon();
+    cover.classList.add("is-leaving");
+    feedback("tap");
+    window.setTimeout(() => {
+      game.dataset.screen = "play";
+      cover.hidden = true;
+      playScreen.hidden = false;
+      cover.classList.remove("is-leaving");
+      clearRound();
+      nextNumber = 1;
+      renderControls();
+    }, 280);
+  }
+
+  function bindCover() {
+    for (let n = config.minFingers; n <= config.maxFingers; n++) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.players = String(n);
+      button.dataset.testid = "tod-players-" + n;
+      button.textContent = String(n);
+      button.addEventListener("click", () => setPlayers(n, true));
+      track.append(button);
+    }
+    let scrollTimer;
+    track.addEventListener("scroll", () => {
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => setPlayers(nearestPlayers(), false), 80);
+    }, { passive: true });
+    $("#players-prev").addEventListener("click", () => setPlayers(players - 1, true));
+    $("#players-next").addEventListener("click", () => setPlayers(players + 1, true));
+    $("#play").addEventListener("click", startPlay);
+    $$(".lang-switch [data-lang]").forEach(button => {
+      button.addEventListener("click", () => {
+        applyLanguage(button.dataset.lang);
+        play("tap");
+      });
+    });
+    setPlayers(config.defaultPlayers, true);
+  }
+
   function init() {
-    document.title = text.pageTitle;
     $("#theme-color").content = colors.background;
     for (const [key, value] of Object.entries(colors)) {
       document.documentElement.style.setProperty("--" + key, value);
     }
-    $$("[data-text]").forEach(el => { el.textContent = text[el.dataset.text]; });
-    $(".logo img").alt = text.logoAlt;
-    $(".seg").setAttribute("aria-label", text.levelLabel);
-    for (const line of text.rulesLines) {
-      const li = document.createElement("li");
-      li.textContent = line;
-      $("dialog ol").append(li);
-    }
+    bindCover();
     $("#rules").addEventListener("click", () => {
       feedback("tap");
       dialog.showModal();
+      dialog.scrollTop = 0;
     });
     dialog.addEventListener("click", event => {
       if (event.target !== dialog) return;
@@ -571,13 +807,14 @@
           event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
     });
     $("#reset").addEventListener("click", reset);
+    $("#back").addEventListener("click", showCover);
     $("#sound").addEventListener("click", () => {
       soundEnabled = !soundEnabled;
       writeBool(soundKey, !soundEnabled);
       renderControls();
       if (soundEnabled) feedback("tap");
     });
-    $$("[data-level]").forEach(button => {
+    $$(".seg [data-level]").forEach(button => {
       button.addEventListener("click", () => {
         if (phase === "scan" || phase === "card") return;
         level = button.dataset.level;
@@ -592,9 +829,20 @@
     again.addEventListener("click", nextRound);
     bindPad();
     loadArt();
-    renderControls();
+    applyLanguage(lang);
     idle();
     render();
+    showCover();
+    window.addEventListener("pointerdown", () => { gestured = true; }, { capture: true, passive: true });
+    reduceMotion.addEventListener?.("change", () => {
+      if (cover.hidden) return;
+      if (reduceMotion.matches) stopNeon();
+      else startNeon();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopNeon();
+      else if (!cover.hidden) startNeon();
+    });
   }
 
   init();
