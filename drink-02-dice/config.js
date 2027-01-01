@@ -1,14 +1,15 @@
 /* 良緣大話骰 PS1 Edition — Config */
 window.RYOEN_DICE_CONFIG = {
-  version: "20270102e",
+  version: "20270102f",
   dicePerPlayer: 6,
   minPlayers: 2,
   maxPlayers: 6,
+  roomsApiBase: "https://ryoen-dice-rooms.imshaus.workers.dev",
   accent: "#FF828C",
   themeColor: "#140717",
   shakeDurationMs: 1150,
   assets: {
-    bgCover: "assets/ps1/bg-cover-v4.jpg?v=20270102e",
+    bgCover: "assets/ps1/bg-cover-v4.jpg?v=20270102f",
     bgTable: "assets/ps1/bg-table.png",
     cupClosed: "assets/ps1/cup-closed.png",
     cupOpen: "assets/ps1/cup-open.png",

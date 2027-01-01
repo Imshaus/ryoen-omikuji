@@ -1,4 +1,4 @@
-/* 良緣大話骰 PS1 Edition — Full Liar's Dice Engine (1P vs COM + Multiplayer 2–6P) */
+/* 良緣大話骰 PS1 Edition — 1P vs COM + Online Multiplayer Rooms */
 (function () {
   "use strict";
 
@@ -7,8 +7,10 @@
   var LANG_ORDER = ["zh", "en", "ja", "ko"];
   var STORAGE_LANG = "ryoen_dice_ps1_lang";
   var STORAGE_SOUND = "ryoen_dice_ps1_sound";
+  var STORAGE_TOKEN = "ryoen_dice_ps1_token";
+  var STORAGE_NICK = "ryoen_dice_ps1_nick";
+  var STORAGE_LAST_ROOM = "ryoen_dice_ps1_last_room";
 
-  // DOM helpers
   var $ = function (id) { return document.getElementById(id); };
 
   var el = {
@@ -29,70 +31,78 @@
     comPortrait: $("com-portrait"),
     comSpeech: $("com-speech"),
     mpPanel: $("mp-panel"),
+    mpRoomBadge: $("mp-room-badge"),
+    mpRoundBadge: $("mp-round-badge"),
     mpPlayersStrip: $("mp-players-strip"),
     mpTurnMsg: $("mp-turn-msg"),
     currentBidText: $("current-bid-text"),
     cupStage: $("cup-stage"),
     cupWrap: $("cup-3d-wrap"),
+    peekTray: $("peek-tray"),
     peekDiceRow: $("peek-dice-row"),
     peekSummary: $("peek-summary"),
     stageHint: $("stage-hint"),
     dockRoll: $("dock-roll"),
-    dockMpPeek: $("dock-mp-peek"),
     dockBid: $("dock-bid"),
     dockReveal: $("dock-reveal"),
     btnRoll: $("btn-roll"),
-    btnMpPeek: $("btn-mp-peek"),
-    btnMpNext: $("btn-mp-next"),
+    btnPeek: $("btn-peek"),
     btnQtyMinus: $("btn-qty-minus"),
     btnQtyPlus: $("btn-qty-plus"),
     qtyDisplay: $("qty-display"),
     faceGrid: $("face-grid"),
-    btnPeek: $("btn-peek"),
     btnBid: $("btn-bid"),
     btnBidLabel: $("btn-bid-label"),
     btnOpen: $("btn-open"),
     btnNextRound: $("btn-next-round"),
     revealOverlay: $("reveal-overlay"),
     revealCalledBy: $("reveal-called-by"),
-    loserBanner: $("loser-banner"),
     loserText: $("loser-text"),
     revealVerdict: $("reveal-verdict"),
     revealActual: $("reveal-actual"),
     revealCupsList: $("reveal-cups-list"),
+    revealWaitHost: $("reveal-wait-host"),
     btnRevealNext: $("btn-reveal-next"),
-    handoffOverlay: $("handoff-overlay"),
-    handoffTitle: $("handoff-title"),
-    handoffSub: $("handoff-sub"),
-    btnHandoffReady: $("btn-handoff-ready"),
+    lobbyOverlay: $("lobby-overlay"),
+    lobbyCount: $("lobby-count"),
+    lobbyCode: $("lobby-code"),
+    btnCopyLink: $("btn-copy-link"),
+    lobbyPlayers: $("lobby-players"),
+    lobbyStatus: $("lobby-status"),
+    btnLobbyLeave: $("btn-lobby-leave"),
+    btnLobbyStart: $("btn-lobby-start"),
     mpDialog: $("mp-dialog"),
-    mpCountGrid: $("mp-count-grid"),
+    mpNickname: $("mp-nickname"),
+    mpCreate: $("mp-create"),
+    mpCodeInput: $("mp-code-input"),
+    mpJoin: $("mp-join"),
+    mpDialogError: $("mp-dialog-error"),
     mpCancel: $("mp-cancel"),
-    mpStart: $("mp-start"),
     rulesDialog: $("rules-dialog"),
     rulesCards: $("rules-cards"),
     resetConfirm: $("reset-confirm"),
-    resetYes: $("reset-yes"),
     resetNo: $("reset-no"),
+    resetYes: $("reset-yes"),
     toast: $("toast"),
   };
 
-  // --- Audio Manager (CC0 Real Dice-in-Cup Audio + WebAudio Fallback & Retro SFX) ---
+  // --- Sound Manager (Real CC0 Shake Audio + WebAudio Fallback & PS1 UI SFX) ---
   var AudioMgr = (function () {
-    var ctx = null;
-    var shakeAudio = null;
     var enabled = true;
     try {
       var saved = localStorage.getItem(STORAGE_SOUND);
       if (saved === "0") enabled = false;
     } catch (_) {}
 
+    var ctx = null;
+    var shakeAudio = null;
+
     function ensureCtx() {
-      if (!ctx) {
-        var AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) ctx = new AC();
-      }
-      if (ctx && ctx.state === "suspended") {
+      if (!enabled) return null;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ctx) ctx = new AC();
+      if (ctx.state === "suspended") {
         ctx.resume().catch(function () {});
       }
       return ctx;
@@ -100,41 +110,43 @@
 
     function initShakeAudio() {
       if (shakeAudio) return shakeAudio;
-      var a = document.createElement("audio");
-      a.preload = "auto";
-      var s1 = document.createElement("source");
-      s1.src = CFG.assets.audio.shakeM4a;
-      s1.type = "audio/mp4";
-      var s2 = document.createElement("source");
-      s2.src = CFG.assets.audio.shakeMp3;
-      s2.type = "audio/mpeg";
-      a.appendChild(s1);
-      a.appendChild(s2);
-      shakeAudio = a;
-      return a;
+      try {
+        var a = document.createElement("audio");
+        a.preload = "auto";
+        var s1 = document.createElement("source");
+        s1.src = CFG.assets.audio.shakeM4a;
+        s1.type = "audio/mp4";
+        var s2 = document.createElement("source");
+        s2.src = CFG.assets.audio.shakeMp3;
+        s2.type = "audio/mpeg";
+        a.appendChild(s1);
+        a.appendChild(s2);
+        shakeAudio = a;
+      } catch (_) {}
+      return shakeAudio;
     }
 
     function synthDiceRattle() {
       var c = ensureCtx();
       if (!c) return;
       var now = c.currentTime;
-      for (var i = 0; i < 14; i++) {
-        var t = now + i * 0.072 + Math.random() * 0.025;
-        var dur = 0.032 + Math.random() * 0.018;
-        var buf = c.createBuffer(1, Math.floor(c.sampleRate * dur), c.sampleRate);
-        var ch = buf.getChannelData(0);
-        for (var j = 0; j < ch.length; j++) {
-          ch[j] = (Math.random() * 2 - 1) * Math.exp(-j / (ch.length * 0.28));
+      for (var i = 0; i < 11; i++) {
+        var t = now + i * 0.085 + Math.random() * 0.02;
+        var bufLen = Math.floor(c.sampleRate * 0.045);
+        var buf = c.createBuffer(1, bufLen, c.sampleRate);
+        var data = buf.getChannelData(0);
+        for (var j = 0; j < bufLen; j++) {
+          data[j] = (Math.random() * 2 - 1) * Math.exp(-j / (bufLen * 0.25));
         }
         var src = c.createBufferSource();
         src.buffer = buf;
         var bp = c.createBiquadFilter();
         bp.type = "bandpass";
-        bp.frequency.value = 1100 + Math.random() * 1400;
-        bp.Q.value = 2.4;
+        bp.frequency.setValueAtTime(1100 + Math.random() * 1400, t);
+        bp.Q.setValueAtTime(3.2, t);
         var gain = c.createGain();
-        gain.gain.setValueAtTime(0.28, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        gain.gain.setValueAtTime(0.24, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
         src.connect(bp);
         bp.connect(gain);
         gain.connect(c.destination);
@@ -143,7 +155,6 @@
     }
 
     function playTone(freq, dur, type, vol, delay) {
-      if (!enabled) return;
       var c = ensureCtx();
       if (!c) return;
       var t = c.currentTime + (delay || 0);
@@ -156,7 +167,7 @@
       osc.connect(g);
       g.connect(c.destination);
       osc.start(t);
-      osc.stop(t + dur + 0.01);
+      osc.stop(t + dur + 0.02);
     }
 
     return {
@@ -169,60 +180,103 @@
       playShake: function () {
         if (!enabled) return;
         var a = initShakeAudio();
-        try {
-          a.currentTime = 0;
-          var p = a.play();
-          if (p && typeof p.catch === "function") {
-            p.catch(function () { synthDiceRattle(); });
-          }
-        } catch (_) {
-          synthDiceRattle();
+        if (a) {
+          try {
+            a.currentTime = 0;
+            var p = a.play();
+            if (p && typeof p.catch === "function") {
+              p.catch(function () { synthDiceRattle(); });
+            }
+            return;
+          } catch (_) {}
         }
+        synthDiceRattle();
       },
-      playClick: function () { playTone(520, 0.06, "square", 0.06, 0); },
+      playClick: function () {
+        if (!enabled) return;
+        playTone(540, 0.055, "square", 0.055, 0);
+      },
       playBid: function () {
-        playTone(440, 0.08, "triangle", 0.1, 0);
-        playTone(660, 0.1, "triangle", 0.1, 0.07);
+        if (!enabled) return;
+        playTone(440, 0.07, "triangle", 0.1, 0);
+        playTone(660, 0.09, "triangle", 0.1, 0.06);
       },
       playOpen: function () {
-        playTone(330, 0.09, "sawtooth", 0.09, 0);
-        playTone(495, 0.09, "sawtooth", 0.09, 0.08);
-        playTone(660, 0.18, "triangle", 0.11, 0.16);
-      },
-      playLoser: function () {
-        playTone(392, 0.14, "sawtooth", 0.09, 0);
-        playTone(349, 0.14, "sawtooth", 0.09, 0.13);
-        playTone(294, 0.28, "sawtooth", 0.1, 0.26);
+        if (!enabled) return;
+        playTone(320, 0.11, "sawtooth", 0.09, 0);
+        playTone(480, 0.14, "sawtooth", 0.09, 0.09);
+        playTone(720, 0.22, "triangle", 0.12, 0.18);
       },
       playWin: function () {
-        playTone(523, 0.1, "triangle", 0.1, 0);
-        playTone(659, 0.1, "triangle", 0.1, 0.09);
-        playTone(784, 0.22, "triangle", 0.12, 0.18);
+        if (!enabled) return;
+        playTone(523.25, 0.12, "triangle", 0.11, 0);
+        playTone(659.25, 0.12, "triangle", 0.11, 0.11);
+        playTone(783.99, 0.24, "triangle", 0.12, 0.22);
+      },
+      playLose: function () {
+        if (!enabled) return;
+        playTone(360, 0.16, "sawtooth", 0.09, 0);
+        playTone(260, 0.28, "sawtooth", 0.09, 0.14);
       },
     };
   })();
 
+  // --- Device Token & Nickname ---
+  function getDeviceToken() {
+    try {
+      var t = localStorage.getItem(STORAGE_TOKEN);
+      if (t && t.length >= 8) return t;
+    } catch (_) {}
+    var arr = new Uint8Array(12);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(arr);
+    } else {
+      for (var i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+    }
+    var hex = "";
+    for (var j = 0; j < arr.length; j++) hex += arr[j].toString(16).padStart(2, "0");
+    try { localStorage.setItem(STORAGE_TOKEN, hex); } catch (_) {}
+    return hex;
+  }
+
+  function getSavedNick() {
+    try { return (localStorage.getItem(STORAGE_NICK) || "").trim(); } catch (_) { return ""; }
+  }
+
+  function saveNick(n) {
+    try { localStorage.setItem(STORAGE_NICK, n); } catch (_) {}
+  }
+
   // --- Game State ---
   var state = {
     lang: "zh",
-    view: "cover", // cover | table
-    mode: "1p",    // 1p | mp
-    mpCount: 2,
-    phase: "idle", // roll | mp_peek | bid | com_think | reveal
-    players: [],   // [{ id, nameKey, idx, isCom, dice: [1..6] }]
+    view: "cover",       // cover | table
+    mode: "1p",          // 1p | online
+    phase: "idle",       // idle | roll | bid | com_think | lobby | reveal
+    players: [],         // [{ idx, token, name, isCom, connected, isHost, isTurn, dice }]
     turnIdx: 0,
-    currentBid: null, // { qty, face, bidderIdx }
+    currentBid: null,    // { bidderIdx, qty, face }
     onesBroken: false,
     pickerQty: 2,
     pickerFace: 2,
-    isShaking: false,
     isPeeking: false,
-    comTimer: null,
-    toastTimer: null,
-    handoffCallback: null,
+    isShaking: false,
     comMood: "neutral",
     comLine: "",
     lastReveal: null,
+    comTimer: null,
+    toastTimer: null,
+    // Online room state
+    deviceToken: getDeviceToken(),
+    onlineCode: null,
+    onlineNick: getSavedNick(),
+    onlineRoom: null,
+    onlineMyDice: [],
+    ws: null,
+    pingTimer: null,
+    reconnectTimer: null,
+    reconnectAttempts: 0,
+    intentionalLeave: false,
   };
 
   function detectInitialLang() {
@@ -233,8 +287,8 @@
     var nav = (navigator.language || "zh").toLowerCase();
     if (nav.indexOf("ja") === 0) return "ja";
     if (nav.indexOf("ko") === 0) return "ko";
-    if (nav.indexOf("en") === 0) return "en";
-    return "zh";
+    if (nav.indexOf("zh") === 0) return "zh";
+    return "en";
   }
 
   function L() {
@@ -242,12 +296,14 @@
   }
 
   function playerName(p) {
-    var t = L();
-    if (p.isCom) return t.comName;
-    if (state.mode === "1p") return t.you;
-    return t.playerN(p.idx + 1);
+    if (!p) return "";
+    if (state.mode === "online") return p.name || "Player";
+    if (p.isCom) return L().comName;
+    if (state.mode === "1p") return L().you;
+    return L().playerN(p.idx + 1);
   }
 
+  // --- Dice & Rules Logic (Always 6 Dice Per Player) ---
   function rollSixDice() {
     var arr = [];
     for (var i = 0; i < CFG.dicePerPlayer; i++) {
@@ -291,7 +347,6 @@
     return total;
   }
 
-  // Exact binomial P(X >= k) for n unknown dice with single-die probability p
   function binomAtLeast(n, k, p) {
     if (k <= 0) return 1;
     if (k > n) return 0;
@@ -306,56 +361,43 @@
     return sum;
   }
 
-  // --- COM AI (Probability + Bluffing) ---
   function computeComDecision() {
     var com = state.players[1];
     var cur = state.currentBid;
-    var wildActive = !state.onesBroken;
     var total = totalDiceCount();
-    var unknown = CFG.dicePerPlayer;
+    var unknown = total - CFG.dicePerPlayer;
 
-    // Evaluate current bid probability from COM's perspective
-    var singleP = (wildActive && cur.face !== 1) ? (2 / 6) : (1 / 6);
-    var comOwn = countMatching(com.dice, cur.face, wildActive);
-    var neededFromPlayer = cur.qty - comOwn;
-    var probHolds = binomAtLeast(unknown, neededFromPlayer, singleP);
+    var wildNow = !state.onesBroken;
+    var pSingle = (wildNow && cur.face !== 1) ? (2 / 6) : (1 / 6);
+    var comHasCur = countMatching(com.dice, cur.face, wildNow);
+    var neededFromPlayer = cur.qty - comHasCur;
+    var probTrue = binomAtLeast(unknown, neededFromPlayer, pSingle);
 
-    // Call OPEN if player's bid looks unlikely (with small human jitter)
-    var callThreshold = 0.27 + (Math.random() * 0.08 - 0.04);
-    if (cur.qty >= total || probHolds < callThreshold) {
+    if (cur.qty >= total || probTrue < 0.24 || (probTrue < 0.34 && Math.random() < 0.45)) {
       return { action: "open" };
     }
 
-    // Otherwise find best legal raise (or occasional bluff)
-    var minNext = nextMinValidBid(cur);
-    var candidates = [];
-    for (var q = minNext.qty; q <= Math.min(total, cur.qty + 2); q++) {
+    var best = null;
+    var bestScore = -1;
+    var minB = nextMinValidBid(cur);
+    for (var q = minB.qty; q <= Math.min(total, cur.qty + 2); q++) {
       for (var f = 1; f <= 6; f++) {
         if (!isBidStrictlyHigher(q, f, cur)) continue;
-        var wIfBid = wildActive && f !== 1;
-        var sp = wIfBid ? (2 / 6) : (1 / 6);
-        var own = countMatching(com.dice, f, wIfBid);
-        var prob = binomAtLeast(unknown, q - own, sp);
-        candidates.push({ qty: q, face: f, prob: prob, own: own });
+        var wNext = wildNow && f !== 1;
+        var pNext = (wNext && f !== 1) ? (2 / 6) : (1 / 6);
+        var own = countMatching(com.dice, f, wNext);
+        var prob = binomAtLeast(unknown, q - own, pNext);
+        var score = prob - (q - cur.qty) * 0.08 + (own >= 2 ? 0.06 : 0) + Math.random() * 0.06;
+        if (score > bestScore) {
+          bestScore = score;
+          best = { action: "bid", qty: q, face: f, bluff: prob < 0.38 };
+        }
       }
     }
-
-    if (candidates.length === 0) return { action: "open" };
-    candidates.sort(function (a, b) { return b.prob - a.prob; });
-
-    // ~22% chance to bluff slightly higher if top candidate is modest
-    var bluff = Math.random() < 0.22;
-    var pick = candidates[0];
-    if (bluff && candidates.length > 1) {
-      var bluffPool = candidates.filter(function (c) { return c.prob >= 0.22 && c.prob <= 0.58; });
-      if (bluffPool.length > 0) {
-        pick = bluffPool[Math.floor(Math.random() * bluffPool.length)];
-      }
-    } else if (pick.prob < 0.16 && Math.random() < 0.72) {
+    if (!best || bestScore < 0.14) {
       return { action: "open" };
     }
-
-    return { action: "bid", qty: pick.qty, face: pick.face, bluff: bluff };
+    return best;
   }
 
   // --- UI Helpers ---
@@ -365,40 +407,58 @@
     el.toast.hidden = false;
     state.toastTimer = setTimeout(function () {
       el.toast.hidden = true;
-    }, 1800);
+    }, 2400);
+  }
+
+  function showMpError(msg) {
+    if (!msg) {
+      el.mpDialogError.hidden = true;
+      el.mpDialogError.textContent = "";
+      return;
+    }
+    el.mpDialogError.textContent = msg;
+    el.mpDialogError.hidden = false;
+  }
+
+  function getMyDice() {
+    if (state.mode === "online") return state.onlineMyDice || [];
+    var p = state.players[0];
+    return p ? p.dice : [];
   }
 
   function setPeeking(on) {
-    state.isPeeking = !!on;
-    el.cupStage.setAttribute("data-peeking", state.isPeeking ? "true" : "false");
-    el.btnPeek.classList.toggle("peeking", state.isPeeking);
-    el.btnMpPeek.classList.toggle("peeking", state.isPeeking);
-    var t = L();
-    var txt = state.isPeeking ? t.btnPeeking : t.btnPeek;
-    el.btnPeek.querySelector("span").textContent = txt;
-    el.btnMpPeek.querySelector("span").textContent = txt;
-    if (state.isPeeking) renderPeekTray();
+    var dice = getMyDice();
+    if (on && (!dice || dice.length !== CFG.dicePerPlayer)) return;
+    state.isPeeking = Boolean(on);
+    el.cupStage.classList.toggle("is-peeking", state.isPeeking);
+    if (state.isPeeking) {
+      renderPeekTray();
+    }
+    var txt = state.isPeeking ? L().btnPeeking : L().btnPeek;
+    var s1 = el.btnPeek.querySelector("span");
+    if (s1) s1.textContent = txt;
   }
 
   function renderPeekTray() {
-    var p = state.players[state.turnIdx];
-    if (!p || p.isCom) return;
+    var dice = getMyDice();
+    if (!dice || !dice.length) return;
     el.peekDiceRow.innerHTML = "";
-    var counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
-    for (var i = 0; i < p.dice.length; i++) {
-      var v = p.dice[i];
-      counts[v]++;
+    var counts = [0, 0, 0, 0, 0, 0, 0];
+    for (var i = 0; i < dice.length; i++) {
+      var val = dice[i];
+      counts[val]++;
       var img = document.createElement("img");
-      img.src = CFG.assets.dice[v - 1];
-      img.alt = String(v);
-      img.className = "peek-die pixel-art";
+      img.src = CFG.assets.dice[val - 1];
+      img.alt = String(val);
+      img.className = "pixel-art";
       el.peekDiceRow.appendChild(img);
     }
     var parts = [];
     for (var f = 1; f <= 6; f++) {
       if (counts[f] > 0) parts.push(f + "×" + counts[f]);
     }
-    el.peekSummary.textContent = playerName(p) + " · " + parts.join("  ");
+    var label = state.mode === "online" ? (state.onlineNick || L().you) : L().you;
+    el.peekSummary.textContent = label + " · " + parts.join("  ");
   }
 
   function setComReaction(mood, line) {
@@ -427,12 +487,15 @@
   function applyLocale() {
     var t = L();
     document.title = t.docTitle;
-    document.documentElement.lang = ({ zh: "zh-Hant-TW", en: "en", ja: "ja", jp: "ja", ko: "ko", kr: "ko" })[state.lang] || document.documentElement.lang;
+    document.documentElement.lang = ({ zh: "zh-Hant-TW", en: "en", ja: "ja", ko: "ko" })[state.lang] || "zh-Hant-TW";
     el.langChip.textContent = t.langLabel;
     var nodes = document.querySelectorAll("[data-i18n]");
     for (var i = 0; i < nodes.length; i++) {
       var k = nodes[i].getAttribute("data-i18n");
       if (typeof t[k] === "string") nodes[i].textContent = t[k];
+    }
+    if (el.mpNickname && t.mpNickPlaceholder) {
+      el.mpNickname.placeholder = t.mpNickPlaceholder;
     }
     renderRules();
     var coverSub = $("cover-localized-sub");
@@ -448,13 +511,82 @@
   }
 
   function renderMpStrip() {
+    var t = L();
     el.mpPlayersStrip.innerHTML = "";
     for (var i = 0; i < state.players.length; i++) {
+      var p = state.players[i];
       var span = document.createElement("span");
-      span.className = "mp-chip" + (i === state.turnIdx ? " active" : "");
-      span.textContent = playerName(state.players[i]);
+      var cls = "mp-chip";
+      if (i === state.turnIdx && state.phase === "bid") cls += " active";
+      if (state.mode === "online" && !p.connected) cls += " offline";
+      span.className = cls;
+      var suffix = "";
+      if (state.mode === "online" && p.token === state.deviceToken) suffix += " (" + t.lobbyYouTag + ")";
+      span.textContent = (p.isHost ? "★ " : "") + playerName(p) + suffix;
       el.mpPlayersStrip.appendChild(span);
     }
+  }
+
+  function renderLobby() {
+    var room = state.onlineRoom;
+    if (!room || room.phase !== "lobby") {
+      el.lobbyOverlay.hidden = true;
+      return;
+    }
+    var t = L();
+    el.lobbyOverlay.hidden = false;
+    el.lobbyCode.textContent = room.code || "----";
+    el.lobbyCount.textContent = t.lobbyPlayersCount(room.players.length, CFG.maxPlayers);
+    el.lobbyPlayers.innerHTML = "";
+    for (var i = 0; i < room.players.length; i++) {
+      var p = room.players[i];
+      var li = document.createElement("li");
+      li.className = "lobby-player-row" + (p.connected ? "" : " offline");
+      var nameSpan = document.createElement("span");
+      nameSpan.textContent = p.name;
+      var tags = document.createElement("span");
+      tags.className = "lobby-player-tags";
+      if (p.isHost) {
+        var h = document.createElement("span");
+        h.className = "lobby-tag host";
+        h.textContent = t.lobbyHostTag;
+        tags.appendChild(h);
+      }
+      if (p.token === room.myToken) {
+        var y = document.createElement("span");
+        y.className = "lobby-tag you";
+        y.textContent = t.lobbyYouTag;
+        tags.appendChild(y);
+      }
+      if (!p.connected) {
+        var o = document.createElement("span");
+        o.className = "lobby-tag offline";
+        o.textContent = t.lobbyOfflineTag;
+        tags.appendChild(o);
+      }
+      li.appendChild(nameSpan);
+      li.appendChild(tags);
+      el.lobbyPlayers.appendChild(li);
+    }
+
+    var canStart = room.isHost && room.players.length >= CFG.minPlayers;
+    el.btnLobbyStart.hidden = !room.isHost;
+    el.btnLobbyStart.disabled = !canStart;
+    if (room.players.length < CFG.minPlayers) {
+      el.lobbyStatus.textContent = t.lobbyNeedTwo;
+    } else if (room.isHost) {
+      el.lobbyStatus.textContent = t.lobbyReadyStart;
+    } else {
+      el.lobbyStatus.textContent = t.lobbyWaitHost;
+    }
+  }
+
+  function isMyTurnNow() {
+    if (state.mode === "1p") return state.phase === "bid" && state.turnIdx === 0;
+    if (state.mode === "online" && state.onlineRoom) {
+      return state.onlineRoom.phase === "playing" && state.onlineRoom.turnIdx === state.onlineRoom.myIdx;
+    }
+    return false;
   }
 
   function syncPickerToMinValid() {
@@ -467,17 +599,21 @@
 
   function renderPickerUI() {
     var t = L();
+    var myTurn = isMyTurnNow();
     el.qtyDisplay.textContent = String(state.pickerQty);
-    var btns = el.faceGrid.querySelectorAll(".face-btn");
-    for (var i = 0; i < btns.length; i++) {
-      var f = Number(btns[i].getAttribute("data-face"));
-      btns[i].classList.toggle("selected", f === state.pickerFace);
-      btns[i].setAttribute("aria-checked", f === state.pickerFace ? "true" : "false");
+    var faces = el.faceGrid.querySelectorAll(".face-btn");
+    for (var i = 0; i < faces.length; i++) {
+      var f = Number(faces[i].getAttribute("data-face"));
+      faces[i].classList.toggle("active", f === state.pickerFace);
+      faces[i].disabled = !myTurn;
     }
     var valid = isBidStrictlyHigher(state.pickerQty, state.pickerFace, state.currentBid);
-    el.btnBid.disabled = !valid || state.phase !== "bid";
     el.btnBidLabel.textContent = t.btnBid + " " + t.bidFormat(state.pickerQty, state.pickerFace);
-    el.btnOpen.disabled = !state.currentBid || state.phase !== "bid";
+    el.btnQtyMinus.disabled = !myTurn;
+    el.btnQtyPlus.disabled = !myTurn;
+    el.btnBid.disabled = !valid || !myTurn;
+    el.btnOpen.disabled = !state.currentBid || !myTurn;
+    el.btnPeek.disabled = state.isShaking || state.phase === "com_think" || getMyDice().length !== CFG.dicePerPlayer;
   }
 
   function renderGameUI() {
@@ -497,16 +633,19 @@
 
     // Panels by mode
     el.comPanel.hidden = state.mode !== "1p";
-    el.mpPanel.hidden = state.mode !== "mp";
-    if (state.mode === "mp") {
+    el.mpPanel.hidden = state.mode !== "online";
+    if (state.mode === "online" && state.onlineRoom) {
+      el.mpRoomBadge.textContent = t.onlineRoomBadge(state.onlineRoom.code);
+      el.mpRoundBadge.textContent = t.onlineRoundLabel(Math.max(1, state.onlineRoom.round));
       renderMpStrip();
-      var curP = state.players[state.turnIdx];
-      el.mpTurnMsg.textContent =
-        state.phase === "roll"
-          ? playerName(curP) + " — " + t.cupCoveredHint
-          : state.phase === "mp_peek"
-            ? playerName(curP) + " — " + t.cupRolledHint
-            : t.playerTurnBid(playerName(curP));
+      if (state.onlineRoom.phase === "playing") {
+        var curP = state.players[state.turnIdx];
+        el.mpTurnMsg.textContent = isMyTurnNow()
+          ? t.onlineYourTurn
+          : t.onlineWaitTurn(playerName(curP));
+      } else {
+        el.mpTurnMsg.textContent = "";
+      }
     }
 
     // Current bid banner
@@ -525,94 +664,73 @@
     } else if (state.phase === "com_think") {
       el.stageHint.textContent = t.comThinking;
     } else if (state.phase === "bid") {
-      el.stageHint.textContent = state.mode === "1p" ? t.yourTurn : t.cupRolledHint;
+      if (state.mode === "1p") {
+        el.stageHint.textContent = t.yourTurn;
+      } else {
+        el.stageHint.textContent = isMyTurnNow() ? t.onlineYourTurn : t.cupRolledHint;
+      }
     } else {
       el.stageHint.textContent = t.cupRolledHint;
     }
 
     // Dock panels
     el.dockRoll.hidden = state.phase !== "roll";
-    el.dockMpPeek.hidden = state.phase !== "mp_peek";
     el.dockBid.hidden = state.phase !== "bid" && state.phase !== "com_think";
     el.dockReveal.hidden = state.phase !== "reveal";
-
-    if (state.phase === "mp_peek") {
-      var isLast = state.turnIdx === state.players.length - 1;
-      el.btnMpNext.querySelector("span").textContent = isLast ? t.btnStartBid : t.btnPassNext;
-    }
 
     el.btnRoll.disabled = state.isShaking;
     syncPickerToMinValid();
     renderPickerUI();
 
+    if (state.mode === "online") {
+      renderLobby();
+    } else {
+      el.lobbyOverlay.hidden = true;
+    }
+
     if (state.phase === "reveal" && state.lastReveal) {
       renderRevealOverlay(state.lastReveal);
-    }
-  }
-
-  // --- Round Lifecycle ---
-  function startMode(mode, mpCount) {
-    clearTimeout(state.comTimer);
-    state.mode = mode;
-    if (mpCount) state.mpCount = mpCount;
-    state.view = "table";
-    state.players = [];
-
-    if (mode === "1p") {
-      state.players.push({ idx: 0, isCom: false, dice: [] });
-      state.players.push({ idx: 1, isCom: true, dice: [] });
+      el.revealOverlay.hidden = false;
     } else {
-      for (var i = 0; i < state.mpCount; i++) {
-        state.players.push({ idx: i, isCom: false, dice: [] });
-      }
+      el.revealOverlay.hidden = true;
     }
-    startFreshRound();
   }
 
-  function startFreshRound() {
+  // --- 1P Round Lifecycle ---
+  function start1pMode() {
+    leaveOnlineRoom(true);
+    clearTimeout(state.comTimer);
+    state.mode = "1p";
+    state.view = "table";
+    state.players = [
+      { idx: 0, isCom: false, dice: [] },
+      { idx: 1, isCom: true, dice: [] },
+    ];
+    startFresh1pRound();
+  }
+
+  function startFresh1pRound() {
     clearTimeout(state.comTimer);
     setPeeking(false);
     state.phase = "roll";
     state.turnIdx = 0;
     state.currentBid = null;
     state.onesBroken = false;
-    state.pickerQty = Math.max(2, state.players.length);
+    state.pickerQty = 2;
     state.pickerFace = 2;
     state.isShaking = false;
     state.lastReveal = null;
     el.revealOverlay.hidden = true;
-    el.handoffOverlay.hidden = true;
-
+    el.lobbyOverlay.hidden = true;
     for (var i = 0; i < state.players.length; i++) {
       state.players[i].dice = [];
     }
-
-    if (state.mode === "1p") {
-      setComReaction("neutral", L().comIntro);
-      renderGameUI();
-    } else {
-      renderGameUI();
-      showHandoff(0, "roll");
-    }
-  }
-
-  function showHandoff(targetIdx, purpose) {
-    setPeeking(false);
-    state.turnIdx = targetIdx;
-    var t = L();
-    var who = playerName(state.players[targetIdx]);
-    el.handoffTitle.textContent = t.handoffTitle(who);
-    el.handoffSub.textContent = purpose === "roll" ? t.handoffRollSub : t.handoffBidSub;
-    el.handoffOverlay.hidden = false;
-    state.handoffCallback = function () {
-      el.handoffOverlay.hidden = true;
-      renderGameUI();
-    };
+    setComReaction("neutral", L().comIntro);
     renderGameUI();
   }
 
-  function handleRoll() {
-    if (state.isShaking || state.phase !== "roll") return;
+  function handleRoll1p() {
+    if (state.mode !== "1p" || state.isShaking || state.phase !== "roll") return;
     setPeeking(false);
     state.isShaking = true;
     el.cupWrap.classList.add("is-shaking");
@@ -620,79 +738,55 @@
     renderGameUI();
 
     setTimeout(function () {
-      el.cupWrap.classList.remove("is-shaking");
       state.isShaking = false;
-
-      if (state.mode === "1p") {
-        state.players[0].dice = rollSixDice();
-        state.players[1].dice = rollSixDice();
-        state.phase = "bid";
-        state.turnIdx = 0;
-        setComReaction("neutral", L().comAfterRoll);
-      } else {
-        state.players[state.turnIdx].dice = rollSixDice();
-        state.phase = "mp_peek";
-      }
+      el.cupWrap.classList.remove("is-shaking");
+      state.players[0].dice = rollSixDice();
+      state.players[1].dice = rollSixDice();
+      state.phase = "bid";
+      state.turnIdx = 0;
+      setComReaction("smirk", L().comAfterRoll);
       renderGameUI();
     }, CFG.shakeDurationMs);
   }
 
-  function handleMpNextAfterRoll() {
-    AudioMgr.playClick();
-    setPeeking(false);
-    if (state.turnIdx < state.players.length - 1) {
-      state.phase = "roll";
-      showHandoff(state.turnIdx + 1, "roll");
-    } else {
-      state.phase = "bid";
-      showHandoff(0, "bid");
-    }
-  }
-
-  function submitBid(qty, face) {
+  function submitBid1p(qty, face) {
     if (!isBidStrictlyHigher(qty, face, state.currentBid)) {
       showToast(L().toastInvalidBid);
       return;
     }
     setPeeking(false);
-    AudioMgr.playBid();
     if (face === 1) state.onesBroken = true;
-    state.currentBid = { qty: qty, face: face, bidderIdx: state.turnIdx };
+    state.currentBid = { bidderIdx: state.turnIdx, qty: qty, face: face };
+    AudioMgr.playBid();
 
-    if (state.mode === "1p") {
-      state.phase = "com_think";
+    if (state.turnIdx === 0) {
       state.turnIdx = 1;
+      state.phase = "com_think";
       setComReaction("neutral", L().comThinking);
       renderGameUI();
 
       state.comTimer = setTimeout(function () {
-        var decision = computeComDecision();
-        if (decision.action === "open") {
+        var dec = computeComDecision();
+        if (dec.action === "open") {
           setComReaction("smirk", L().comCallLine);
-          resolveOpen(1);
+          resolveOpen1p(1);
         } else {
+          if (dec.face === 1) state.onesBroken = true;
+          state.currentBid = { bidderIdx: 1, qty: dec.qty, face: dec.face };
           AudioMgr.playBid();
-          if (decision.face === 1) state.onesBroken = true;
-          state.currentBid = { qty: decision.qty, face: decision.face, bidderIdx: 1 };
-          var lines = decision.bluff ? L().comBluffLines : L().comBidLines;
-          var fn = lines[Math.floor(Math.random() * lines.length)];
-          setComReaction(decision.bluff ? "smirk" : "neutral", fn(decision.qty, decision.face));
-          state.phase = "bid";
+          var lines = dec.bluff ? L().comBluffLines : L().comBidLines;
+          var lineFn = lines[Math.floor(Math.random() * lines.length)];
+          setComReaction(dec.bluff ? "smirk" : "neutral", lineFn(dec.qty, dec.face));
           state.turnIdx = 0;
-          syncPickerToMinValid();
+          state.phase = "bid";
           renderGameUI();
         }
-      }, 780);
-    } else {
-      var nextIdx = (state.turnIdx + 1) % state.players.length;
-      syncPickerToMinValid();
-      showHandoff(nextIdx, "bid");
+      }, 900);
     }
   }
 
-  function resolveOpen(callerIdx) {
+  function resolveOpen1p(callerIdx) {
     if (!state.currentBid) return;
-    clearTimeout(state.comTimer);
     setPeeking(false);
     AudioMgr.playOpen();
 
@@ -706,29 +800,341 @@
     state.lastReveal = {
       callerIdx: callerIdx,
       bidderIdx: bid.bidderIdx,
+      loserIdx: loserIdx,
       qty: bid.qty,
       face: bid.face,
-      wildActive: wildActive,
       actual: actual,
+      wildActive: wildActive,
       bidHeld: bidHeld,
-      loserIdx: loserIdx,
     };
 
-    if (state.mode === "1p") {
-      if (loserIdx === 1) {
-        setComReaction("shock", L().comLoseLine);
-        AudioMgr.playWin();
-      } else {
-        setComReaction("smirk", L().comWinLine);
-        AudioMgr.playLoser();
-      }
+    if (loserIdx === 1) {
+      setComReaction("shock", L().comLoseLine);
+      setTimeout(function () { AudioMgr.playWin(); }, 280);
     } else {
-      AudioMgr.playLoser();
+      setComReaction("smirk", L().comWinLine);
+      setTimeout(function () { AudioMgr.playLose(); }, 280);
     }
 
     renderGameUI();
-    renderRevealOverlay(state.lastReveal);
-    el.revealOverlay.hidden = false;
+  }
+
+  // --- Online Multiplayer Rooms (Cloudflare Worker + Durable Object) ---
+  function updateRoomUrl(code) {
+    try {
+      var u = new URL(window.location.href);
+      if (code) u.searchParams.set("room", code);
+      else u.searchParams.delete("room");
+      window.history.replaceState(null, "", u.pathname + u.search);
+    } catch (_) {}
+  }
+
+  function wsBaseUrl() {
+    return CFG.roomsApiBase.replace(/^https:/, "wss:").replace(/^http:/, "ws:");
+  }
+
+  function stopSocketTimers() {
+    clearInterval(state.pingTimer);
+    clearTimeout(state.reconnectTimer);
+    state.pingTimer = null;
+    state.reconnectTimer = null;
+  }
+
+  function leaveOnlineRoom(silent) {
+    state.intentionalLeave = true;
+    stopSocketTimers();
+    if (state.ws) {
+      try {
+        if (state.ws.readyState === WebSocket.OPEN) {
+          state.ws.send(JSON.stringify({ type: "leave_room" }));
+        }
+        state.ws.close(1000, "Leave");
+      } catch (_) {}
+      state.ws = null;
+    }
+    state.onlineCode = null;
+    state.onlineRoom = null;
+    state.onlineMyDice = [];
+    try { localStorage.removeItem(STORAGE_LAST_ROOM); } catch (_) {}
+    updateRoomUrl(null);
+    if (!silent) {
+      setPeeking(false);
+      state.view = "cover";
+      state.phase = "idle";
+      el.lobbyOverlay.hidden = true;
+      el.revealOverlay.hidden = true;
+      renderGameUI();
+    }
+  }
+
+  function connectRoomSocket(code, nick) {
+    stopSocketTimers();
+    if (state.ws) {
+      try { state.ws.close(1000, "Reconnect"); } catch (_) {}
+      state.ws = null;
+    }
+    state.intentionalLeave = false;
+    state.onlineCode = code;
+    state.onlineNick = nick;
+    state.mode = "online";
+    state.view = "table";
+    try { localStorage.setItem(STORAGE_LAST_ROOM, code); } catch (_) {}
+    updateRoomUrl(code);
+
+    var url = wsBaseUrl() + "/ws/" + encodeURIComponent(code) +
+      "?token=" + encodeURIComponent(state.deviceToken) +
+      "&name=" + encodeURIComponent(nick);
+
+    var ws = new WebSocket(url);
+    state.ws = ws;
+
+    ws.addEventListener("open", function () {
+      if (state.reconnectAttempts > 0) {
+        showToast(L().onlineReconnected);
+      }
+      state.reconnectAttempts = 0;
+      clearInterval(state.pingTimer);
+      state.pingTimer = setInterval(function () {
+        if (ws.readyState === WebSocket.OPEN) {
+          try { ws.send(JSON.stringify({ type: "ping" })); } catch (_) {}
+        }
+      }, 25000);
+    });
+
+    ws.addEventListener("message", function (ev) {
+      var msg;
+      try { msg = JSON.parse(ev.data); } catch (_) { return; }
+      handleOnlineMessage(msg);
+    });
+
+    ws.addEventListener("close", function () {
+      clearInterval(state.pingTimer);
+      state.pingTimer = null;
+      if (state.intentionalLeave || state.mode !== "online" || !state.onlineCode) return;
+      if (state.reconnectAttempts >= 6) {
+        showToast(L().onlineConnError);
+        return;
+      }
+      state.reconnectAttempts++;
+      showToast(L().onlineReconnecting);
+      var delay = Math.min(4000, 800 * Math.pow(1.6, state.reconnectAttempts - 1));
+      state.reconnectTimer = setTimeout(function () {
+        if (!state.intentionalLeave && state.mode === "online" && state.onlineCode) {
+          connectRoomSocket(state.onlineCode, state.onlineNick);
+        }
+      }, delay);
+    });
+  }
+
+  function sendOnline(payload) {
+    if (!state.ws || state.ws.readyState !== WebSocket.OPEN) {
+      showToast(L().onlineReconnecting);
+      return;
+    }
+    state.ws.send(JSON.stringify(payload));
+  }
+
+  function triggerOnlineShake() {
+    setPeeking(false);
+    state.isShaking = true;
+    el.cupWrap.classList.add("is-shaking");
+    AudioMgr.playShake();
+    setTimeout(function () {
+      state.isShaking = false;
+      el.cupWrap.classList.remove("is-shaking");
+      renderGameUI();
+    }, 900);
+  }
+
+  function handleOnlineMessage(msg) {
+    var t = L();
+    if (msg.type === "pong") return;
+
+    if (msg.type === "room_closed") {
+      showToast(t.onlineRoomExpired);
+      leaveOnlineRoom(false);
+      return;
+    }
+
+    if (msg.type === "error") {
+      var map = {
+        invalid_bid: t.toastInvalidBid,
+        room_full: t.onlineRoomFull,
+        room_not_found: t.onlineRoomNotFound,
+        room_in_progress: t.onlineRoomInProgress,
+      };
+      showToast(map[msg.code] || msg.message || t.onlineConnError);
+      return;
+    }
+
+    if (msg.type === "state" && msg.room) {
+      var room = msg.room;
+      state.onlineRoom = room;
+      state.onlineMyDice = Array.isArray(room.myDice) ? room.myDice : [];
+      state.onesBroken = !room.wildActive;
+      state.turnIdx = room.turnIdx || 0;
+
+      var cupsByToken = {};
+      if (room.phase === "reveal" && room.lastReveal && Array.isArray(room.lastReveal.cups)) {
+        for (var c = 0; c < room.lastReveal.cups.length; c++) {
+          cupsByToken[room.lastReveal.cups[c].token] = room.lastReveal.cups[c].dice;
+        }
+      }
+
+      state.players = room.players.map(function (p, idx) {
+        return {
+          idx: idx,
+          token: p.token,
+          name: p.name,
+          isCom: false,
+          connected: p.connected,
+          isHost: p.isHost,
+          isTurn: p.isTurn,
+          dice: cupsByToken[p.token] || (p.token === room.myToken ? state.onlineMyDice : []),
+        };
+      });
+
+      if (room.currentBid) {
+        state.currentBid = {
+          bidderIdx: room.currentBid.byIdx,
+          qty: room.currentBid.qty,
+          face: room.currentBid.face,
+        };
+      } else {
+        state.currentBid = null;
+      }
+
+      if (room.phase === "lobby") {
+        state.phase = "lobby";
+        state.lastReveal = null;
+      } else if (room.phase === "playing") {
+        state.phase = "bid";
+        state.lastReveal = null;
+        if (msg.event === "round_started") {
+          triggerOnlineShake();
+        } else if (msg.event === "bid_placed") {
+          AudioMgr.playBid();
+        }
+      } else if (room.phase === "reveal" && room.lastReveal) {
+        var r = room.lastReveal;
+        var callerIdx = state.players.findIndex(function (p) { return p.token === r.callerToken; });
+        var bidderIdx = state.players.findIndex(function (p) { return p.token === r.bidderToken; });
+        state.phase = "reveal";
+        state.lastReveal = {
+          callerIdx: callerIdx >= 0 ? callerIdx : 0,
+          bidderIdx: bidderIdx >= 0 ? bidderIdx : 0,
+          loserIdx: r.loserIdx,
+          qty: r.bid.qty,
+          face: r.bid.face,
+          actual: r.actual,
+          wildActive: r.wildActive && r.bid.face !== 1,
+          bidHeld: r.bidderWins,
+        };
+        if (msg.event === "opened") {
+          setPeeking(false);
+          AudioMgr.playOpen();
+          setTimeout(function () {
+            if (r.loserToken === room.myToken) AudioMgr.playLose();
+            else AudioMgr.playWin();
+          }, 260);
+        }
+      }
+
+      renderGameUI();
+    }
+  }
+
+  function createOnlineRoom() {
+    var t = L();
+    var nick = (el.mpNickname.value || "").trim();
+    if (!nick) {
+      showMpError(t.onlineNickRequired);
+      el.mpNickname.focus();
+      return;
+    }
+    showMpError("");
+    saveNick(nick);
+    el.mpCreate.disabled = true;
+    el.mpJoin.disabled = true;
+
+    fetch(CFG.roomsApiBase + "/api/rooms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: state.deviceToken, name: nick }),
+    })
+      .then(function (r) { return r.json().then(function (d) { return { status: r.status, data: d }; }); })
+      .then(function (res) {
+        if (!res.data || !res.data.ok || !res.data.code) {
+          throw new Error("create_failed");
+        }
+        if (el.mpDialog.open) el.mpDialog.close();
+        connectRoomSocket(res.data.code, nick);
+      })
+      .catch(function () {
+        showMpError(t.onlineConnError);
+      })
+      .finally(function () {
+        el.mpCreate.disabled = false;
+        el.mpJoin.disabled = false;
+      });
+  }
+
+  function joinOnlineRoom(explicitCode, explicitNick) {
+    var t = L();
+    var nick = (explicitNick != null ? explicitNick : (el.mpNickname.value || "")).trim();
+    var code = (explicitCode != null ? explicitCode : (el.mpCodeInput.value || "")).trim().toUpperCase();
+    if (!nick) {
+      showMpError(t.onlineNickRequired);
+      el.mpNickname.focus();
+      return;
+    }
+    if (!/^[A-Z0-9]{4}$/.test(code)) {
+      showMpError(t.onlineCodeInvalid);
+      el.mpCodeInput.focus();
+      return;
+    }
+    showMpError("");
+    saveNick(nick);
+    el.mpCreate.disabled = true;
+    el.mpJoin.disabled = true;
+
+    fetch(CFG.roomsApiBase + "/api/rooms/" + encodeURIComponent(code))
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data || !data.exists) {
+          showMpError(t.onlineRoomNotFound);
+          return;
+        }
+        // Note: if player is rejoining with existing token, allow even if full or in progress
+        var isRejoin = false;
+        try { isRejoin = localStorage.getItem(STORAGE_LAST_ROOM) === code; } catch (_) {}
+        if (!isRejoin) {
+          if (data.phase !== "lobby") {
+            showMpError(t.onlineRoomInProgress);
+            return;
+          }
+          if (data.playerCount >= data.maxPlayers) {
+            showMpError(t.onlineRoomFull);
+            return;
+          }
+        }
+        if (el.mpDialog.open) el.mpDialog.close();
+        connectRoomSocket(code, nick);
+      })
+      .catch(function () {
+        showMpError(t.onlineConnError);
+      })
+      .finally(function () {
+        el.mpCreate.disabled = false;
+        el.mpJoin.disabled = false;
+      });
+  }
+
+  function openMpDialog(prefillCode) {
+    showMpError("");
+    el.mpNickname.value = state.onlineNick || getSavedNick() || "";
+    if (prefillCode) el.mpCodeInput.value = prefillCode.toUpperCase();
+    if (!el.mpDialog.open) el.mpDialog.showModal();
   }
 
   function renderRevealOverlay(rev) {
@@ -771,6 +1177,11 @@
       row.appendChild(grid);
       el.revealCupsList.appendChild(row);
     }
+
+    var canNext = state.mode === "1p" || (state.onlineRoom && state.onlineRoom.isHost);
+    el.btnRevealNext.hidden = !canNext;
+    el.btnNextRound.hidden = !canNext;
+    el.revealWaitHost.hidden = canNext;
   }
 
   // --- Wire Events ---
@@ -797,16 +1208,18 @@
   }
 
   bindPeekButton(el.btnPeek);
-  bindPeekButton(el.btnMpPeek);
 
   el.btnHome.addEventListener("click", function () {
     AudioMgr.playClick();
     clearTimeout(state.comTimer);
+    if (state.mode === "online") {
+      leaveOnlineRoom(false);
+      return;
+    }
     setPeeking(false);
     state.view = "cover";
     state.phase = "idle";
     el.revealOverlay.hidden = true;
-    el.handoffOverlay.hidden = true;
     renderGameUI();
   });
 
@@ -821,6 +1234,14 @@
       showToast(L().toastReset);
       return;
     }
+    if (state.mode === "online") {
+      if (state.onlineRoom && state.onlineRoom.isHost && state.onlineRoom.phase === "reveal") {
+        sendOnline({ type: "next_round" });
+      } else {
+        showToast(L().onlineHostOnlyReset);
+      }
+      return;
+    }
     if (!el.resetConfirm.open) el.resetConfirm.showModal();
   });
 
@@ -832,7 +1253,7 @@
   el.resetYes.addEventListener("click", function () {
     AudioMgr.playClick();
     el.resetConfirm.close();
-    startFreshRound();
+    startFresh1pRound();
     showToast(L().toastReset);
   });
 
@@ -854,23 +1275,27 @@
   // Cover mode buttons
   el.btnMode1p.addEventListener("click", function () {
     AudioMgr.playClick();
-    startMode("1p");
+    start1pMode();
   });
 
   el.btnModeMp.addEventListener("click", function () {
     AudioMgr.playClick();
-    if (!el.mpDialog.open) el.mpDialog.showModal();
+    openMpDialog("");
   });
 
-  el.mpCountGrid.addEventListener("click", function (e) {
-    var btn = e.target.closest(".mp-num-btn");
-    if (!btn) return;
+  // Online Room Dialog buttons
+  el.mpCreate.addEventListener("click", function () {
     AudioMgr.playClick();
-    state.mpCount = Number(btn.getAttribute("data-count")) || 2;
-    var all = el.mpCountGrid.querySelectorAll(".mp-num-btn");
-    for (var i = 0; i < all.length; i++) {
-      all[i].classList.toggle("active", Number(all[i].getAttribute("data-count")) === state.mpCount);
-    }
+    createOnlineRoom();
+  });
+
+  el.mpJoin.addEventListener("click", function () {
+    AudioMgr.playClick();
+    joinOnlineRoom();
+  });
+
+  el.mpCodeInput.addEventListener("input", function () {
+    el.mpCodeInput.value = el.mpCodeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
   });
 
   el.mpCancel.addEventListener("click", function () {
@@ -878,17 +1303,39 @@
     el.mpDialog.close();
   });
 
-  el.mpStart.addEventListener("click", function () {
+  // Lobby buttons
+  el.btnCopyLink.addEventListener("click", function () {
     AudioMgr.playClick();
-    el.mpDialog.close();
-    startMode("mp", state.mpCount);
+    if (!state.onlineCode) return;
+    var u = new URL(window.location.href);
+    u.searchParams.set("room", state.onlineCode);
+    var shareUrl = u.toString();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareUrl).then(function () {
+        showToast(L().lobbyLinkCopied);
+      }).catch(function () {
+        showToast(shareUrl);
+      });
+    } else {
+      showToast(shareUrl);
+    }
+  });
+
+  el.btnLobbyLeave.addEventListener("click", function () {
+    AudioMgr.playClick();
+    leaveOnlineRoom(false);
+  });
+
+  el.btnLobbyStart.addEventListener("click", function () {
+    AudioMgr.playClick();
+    sendOnline({ type: "start_game" });
   });
 
   // Gameplay buttons
-  el.btnRoll.addEventListener("click", handleRoll);
-  el.btnMpNext.addEventListener("click", handleMpNextAfterRoll);
+  el.btnRoll.addEventListener("click", handleRoll1p);
 
   el.btnQtyMinus.addEventListener("click", function () {
+    if (!isMyTurnNow()) return;
     AudioMgr.playClick();
     var minQ = state.currentBid ? state.currentBid.qty : 2;
     state.pickerQty = Math.max(minQ, state.pickerQty - 1);
@@ -896,12 +1343,14 @@
   });
 
   el.btnQtyPlus.addEventListener("click", function () {
+    if (!isMyTurnNow()) return;
     AudioMgr.playClick();
     state.pickerQty = Math.min(totalDiceCount(), state.pickerQty + 1);
     renderPickerUI();
   });
 
   el.faceGrid.addEventListener("click", function (e) {
+    if (!isMyTurnNow()) return;
     var btn = e.target.closest(".face-btn");
     if (!btn) return;
     AudioMgr.playClick();
@@ -910,35 +1359,52 @@
   });
 
   el.btnBid.addEventListener("click", function () {
-    if (state.phase !== "bid") return;
-    submitBid(state.pickerQty, state.pickerFace);
-  });
-
-  el.btnOpen.addEventListener("click", function () {
-    if (state.phase !== "bid" || !state.currentBid) return;
-    resolveOpen(state.turnIdx);
-  });
-
-  el.btnNextRound.addEventListener("click", function () {
-    AudioMgr.playClick();
-    startFreshRound();
-  });
-
-  el.btnRevealNext.addEventListener("click", function () {
-    AudioMgr.playClick();
-    startFreshRound();
-  });
-
-  el.btnHandoffReady.addEventListener("click", function () {
-    AudioMgr.playClick();
-    if (typeof state.handoffCallback === "function") {
-      var fn = state.handoffCallback;
-      state.handoffCallback = null;
-      fn();
+    if (!isMyTurnNow()) return;
+    if (state.mode === "1p") {
+      submitBid1p(state.pickerQty, state.pickerFace);
+    } else {
+      setPeeking(false);
+      sendOnline({ type: "bid", qty: state.pickerQty, face: state.pickerFace });
     }
   });
 
-  // Initialize
+  el.btnOpen.addEventListener("click", function () {
+    if (!isMyTurnNow() || !state.currentBid) return;
+    if (state.mode === "1p") {
+      resolveOpen1p(state.turnIdx);
+    } else {
+      setPeeking(false);
+      sendOnline({ type: "call_open" });
+    }
+  });
+
+  function handleNextRoundClick() {
+    AudioMgr.playClick();
+    if (state.mode === "1p") {
+      startFresh1pRound();
+    } else if (state.onlineRoom && state.onlineRoom.isHost) {
+      sendOnline({ type: "next_round" });
+    }
+  }
+
+  el.btnNextRound.addEventListener("click", handleNextRoundClick);
+  el.btnRevealNext.addEventListener("click", handleNextRoundClick);
+
+  // Initialize & handle ?room=CODE deep link
   state.lang = detectInitialLang();
   applyLocale();
+
+  try {
+    var params = new URLSearchParams(window.location.search);
+    var roomParam = (params.get("room") || "").trim().toUpperCase();
+    if (/^[A-Z0-9]{4}$/.test(roomParam)) {
+      var savedRoom = localStorage.getItem(STORAGE_LAST_ROOM);
+      var savedNick = getSavedNick();
+      if (savedRoom === roomParam && savedNick) {
+        joinOnlineRoom(roomParam, savedNick);
+      } else {
+        openMpDialog(roomParam);
+      }
+    }
+  } catch (_) {}
 })();
