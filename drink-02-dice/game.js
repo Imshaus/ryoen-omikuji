@@ -493,6 +493,7 @@
     }
     var label = state.mode === "online" ? (state.onlineNick || L().you) : L().you;
     el.peekSummary.textContent = label + " · " + parts.join(" · ");
+    if (typeof scheduleTableLayout === "function") scheduleTableLayout();
   }
 
   function setComReaction(mood, line, explicitAction) {
@@ -501,6 +502,7 @@
     var act = explicitAction || (mood === "smirk" ? "smirk" : mood === "shock" ? "shock" : "idle");
     setLinaAction(act);
     el.comSpeech.textContent = line;
+    if (typeof scheduleTableLayout === "function") scheduleTableLayout();
   }
 
   function makeGoldSpan(text, extraClass) {
@@ -823,6 +825,115 @@
     el.btnPeek.disabled = state.isShaking || state.phase === "com_think" || getMyDice().length !== CFG.dicePerPlayer;
   }
 
+
+  // --- Responsive table zones: opponent -> speech -> bid -> player -> hint ---
+  var layoutPending = false;
+  function layoutTable() {
+    if (state.view !== "table" || el.viewTable.hidden) return;
+    var stage = el.cupStage;
+    var rect = stage.getBoundingClientRect();
+    var view = el.viewTable.getBoundingClientRect();
+    var H = rect.height;
+    var W = view.width;
+    if (H < 50 || W < 50) return;
+
+    function set(name, value) {
+      stage.style.setProperty(name, (Math.round(value * 100) / 100) + "px");
+    }
+    var tableBg = el.viewTable.querySelector(":scope > .bg-img");
+    if (tableBg) {
+      var bgSrc = state.mode === "online"
+        ? "assets/ps1/bg-table-online-v4.png?v=20270102k"
+        : "assets/ps1/bg-table-v4.png?v=20270102k";
+      if (tableBg.getAttribute("src") !== bgSrc) tableBg.setAttribute("src", bgSrc);
+    }
+
+    var compact = H < 500 || window.innerHeight <= 700;
+    stage.classList.toggle("is-compact", compact);
+    var gap = compact ? 4 : 6;
+    var hintH = compact ? 27 : 30;
+    var bidH = compact ? 50 : 70;
+    var topEnd = 0;
+
+    // The speech bubble is positioned relative to the full-width Lina stage.
+    if (state.mode === "1p") {
+      var statusRect = el.viewTable.querySelector(".status-strip").getBoundingClientRect();
+      var sceneTop = statusRect.bottom - rect.top + 5;
+      var fullH = W * 2 / 3;
+      var maxScene = compact ? Math.max(165, (H - sceneTop) * 0.42) : Math.max(220, (H - sceneTop) * 0.45);
+      var sceneH = Math.min(fullH, maxScene);
+      var sceneW = sceneH * 1.5;
+      el.comPanel.classList.toggle("is-inset", sceneW < W - 1);
+      set("--scene-top", sceneTop);
+      set("--scene-h", sceneH);
+      set("--scene-w", sceneW);
+
+      var speech = el.comPanel.querySelector(".lina-speech-bubble");
+      // Place dialogue below Lina's cup and hands, over the faded table edge.
+      var speechTop = sceneTop + sceneH * 0.91 + (compact ? 3 : 4);
+      set("--speech-top", sceneH * 0.91 + (compact ? 3 : 4));
+      speechTop = Math.max(0, speechTop);
+      var speechH = speech ? speech.offsetHeight : 40;
+      var reservedSpeech = Math.max(speechH, compact ? 31 : 36);
+      topEnd = speechTop + reservedSpeech;
+    } else {
+      var count = Math.max(1, el.mpSeats.children.length);
+      stage.style.setProperty("--mp-cols", String(count));
+      var cupH = compact ? 54 : 82;
+      if (count >= 4) cupH = compact ? 50 : 72;
+      set("--mp-cup-h", cupH);
+      // Reserve indicator space so peeking never moves the other zones.
+      var indicatorH = count >= 4 ? (compact ? 34 : 36) : (compact ? 22 : 24);
+      var mpH = 2 + cupH + 2 + 21 + indicatorH;
+      Array.prototype.forEach.call(el.mpSeats.children, function (seat) {
+        mpH = Math.max(mpH, seat.offsetHeight + 4);
+      });
+      set("--mp-h", mpH);
+      topEnd = mpH;
+    }
+
+    var bidTop = topEnd + gap;
+    set("--bid-top", bidTop);
+    set("--bid-h", bidH);
+    set("--hint-h", hintH);
+
+    var playerTop = bidTop + bidH + gap;
+    set("--player-top", playerTop);
+    var avail = Math.max(60, H - playerTop - hintH);
+    var pad = 6;
+    // Tray bottom is at 96% of the square artwork.
+    var size = Math.min((avail - pad * 2) / 0.965, W * 0.98, 420);
+    size = Math.max(60, Math.floor(size));
+    var left = Math.round(W * 0.47 - size * 0.426);
+    left = Math.max(8, left);
+    var top = pad + Math.max(0, (avail - pad * 2 - size * 0.965) / 2);
+    set("--hand-size", size);
+    set("--hand-left", left);
+    set("--hand-top", top);
+    stage.style.setProperty("--hand-art-width", "400%");
+
+    // Keep unusually long single-line hints inside their own row.
+    var rows = [el.stageHint, el.peekSummary];
+    rows.forEach(function (node) {
+      if (!node) return;
+      node.style.fontSize = "";
+      var fs = parseFloat(window.getComputedStyle(node).fontSize) || 11;
+      var limit = W - 20;
+      while (fs > 8 && (node.scrollWidth > node.clientWidth + 1 || node.getBoundingClientRect().width > limit + 1)) {
+        fs -= 0.5;
+        node.style.fontSize = fs + "px";
+      }
+    });
+  }
+  function scheduleTableLayout() {
+    if (layoutPending) return;
+    layoutPending = true;
+    window.requestAnimationFrame(function () {
+      layoutPending = false;
+      layoutTable();
+    });
+  }
+
   function renderGameUI() {
     var t = L();
     el.app.setAttribute("data-view", state.view);
@@ -876,6 +987,8 @@
       } else {
         el.stageHint.textContent = isMyTurnNow() ? t.onlineYourTurn : t.cupRolledHint;
       }
+    } else if (state.phase === "reveal") {
+      el.stageHint.textContent = state.openCallBanner ? t.openAnnounceBy(state.openCallBanner.callerName) : "";
     } else {
       el.stageHint.textContent = t.cupRolledHint;
     }
@@ -901,6 +1014,7 @@
     } else {
       el.revealOverlay.hidden = true;
     }
+    layoutTable();
   }
 
   // --- 1P Round Lifecycle ---
@@ -1383,6 +1497,10 @@
     el.revealActual.textContent = t.actualCount(rev.actual, rev.face, wNote);
 
     el.revealCupsList.innerHTML = "";
+    var denseResult = state.players.length >= 4;
+    el.revealCupsList.classList.toggle("is-dense", denseResult);
+    el.revealCupsList.closest(".reveal-card").classList.toggle("is-dense", denseResult);
+
     for (var i = 0; i < state.players.length; i++) {
       var p = state.players[i];
       var pMatch = countMatching(p.dice, rev.face, rev.wildActive);
@@ -1632,6 +1750,15 @@
 
   el.btnNextRound.addEventListener("click", handleNextRoundClick);
   el.btnRevealNext.addEventListener("click", handleNextRoundClick);
+
+  window.addEventListener("resize", scheduleTableLayout);
+  if (window.ResizeObserver) {
+    var tableResizeObserver = new ResizeObserver(scheduleTableLayout);
+    tableResizeObserver.observe(el.cupStage);
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(scheduleTableLayout);
+  }
 
   // Initialize & handle ?room=CODE deep link
   state.lang = detectInitialLang();

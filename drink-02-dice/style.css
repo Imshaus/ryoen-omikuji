@@ -2555,3 +2555,862 @@ html[lang="ko"] .view-cover .cover-sub {
 
 /* Online player seat tag sat on the tray front rim; the status line already says whose turn it is. */
 .view-table #player-seat-tag { visibility: hidden; }
+
+/* ===== Round 4: separate, measured zones for every table state ===== */
+:root { --toolbar-h: 66px; }
+.brand-slot { overflow: visible; justify-content: flex-start; align-items: center; }
+.toolbar .brand-logo {
+  height: 58px;
+  width: auto;
+  aspect-ratio: 720 / 438;
+  max-width: 100%;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+.toolbar .brand-logo .cover-logo-layer { object-fit: contain; overflow: visible; }
+.toolbar .brand-logo .cover-logo-lit { animation: header-neon-loop 6s ease-in-out infinite; filter: none; }
+@keyframes header-neon-loop {
+  0%, 87%, 100% { opacity: 1; }
+  90% { opacity: .86; }
+  94% { opacity: 1; }
+}
+
+.view-table .status-strip { position: relative; z-index: 4; flex: 0 0 auto; }
+.view-table .cup-stage {
+  position: relative;
+  overflow: visible;
+  padding: 0;
+}
+.view-table .action-dock {
+  flex: 0 0 auto;
+  height: 119px;
+  min-height: 119px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.view-table .action-dock > .dock-panel { width: 100%; }
+
+.view-table[data-mode="1p"] .lina-stage {
+  position: absolute;
+  top: var(--scene-top, 0px);
+  left: -10px;
+  right: -10px;
+  width: auto;
+  height: var(--scene-h, 250px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  z-index: 2;
+  overflow: visible;
+}
+.view-table[data-mode="1p"] .lina-side-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  filter: blur(12px) brightness(.55);
+  transform: scale(1.06);
+  display: none;
+  -webkit-mask-image: linear-gradient(180deg,#000 0%,#000 86%,transparent 100%);
+  mask-image: linear-gradient(180deg,#000 0%,#000 86%,transparent 100%);
+  pointer-events: none;
+}
+.view-table[data-mode="1p"] .lina-stage.is-inset .lina-side-fill { display: block; clip-path: inset(0); }
+.view-table[data-mode="1p"] .lina-sprite-wrap {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  width: var(--scene-w, 390px);
+  height: var(--scene-h, 260px);
+  aspect-ratio: auto;
+  transform: none;
+  animation: none;
+  transition: none;
+  filter: none;
+  overflow: visible;
+  -webkit-mask-image: linear-gradient(180deg,#000 0%,#000 87%,transparent 100%);
+  mask-image: linear-gradient(180deg,#000 0%,#000 87%,transparent 100%);
+}
+.view-table[data-mode="1p"] .lina-stage.is-inset .lina-sprite-wrap {
+  -webkit-mask-image: linear-gradient(180deg,#000 0%,#000 87%,transparent 100%), linear-gradient(90deg,transparent 0%,#000 7%,#000 93%,transparent 100%);
+  mask-image: linear-gradient(180deg,#000 0%,#000 87%,transparent 100%), linear-gradient(90deg,transparent 0%,#000 7%,#000 93%,transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.view-table[data-mode="1p"] .lina-sprite-wrap > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  -webkit-mask-image: none;
+  mask-image: none;
+  transform: none;
+  animation: none;
+}
+.view-table[data-mode="1p"] .lina-bg { z-index: 0; }
+.view-table[data-mode="1p"] .lina-frame-main,
+.view-table[data-mode="1p"] .lina-frame-shake2 { z-index: 1; }
+.view-table[data-mode="1p"] .lina-frame-main { opacity: 1; }
+.view-table[data-mode="1p"] .lina-frame-shake2 { opacity: 0; }
+.view-table[data-mode="1p"] .lina-front { z-index: 2; opacity: 0; pointer-events: none; }
+.view-table[data-mode="1p"] .lina-stage[data-action="shake"] .lina-front { opacity: 1; }
+.view-table[data-mode="1p"] .lina-stage[data-action="shake"] .lina-sprite-wrap { animation: none; transform: none; }
+.view-table[data-mode="1p"] .lina-stage[data-action="peek"] .lina-sprite-wrap { animation: none; transform: none; }
+.view-table[data-mode="1p"] .lina-stage[data-action="shake"] .lina-frame-main {
+  animation: lina-shake-swap-a .28s steps(1,end) infinite, lina-character-shake .28s ease-in-out infinite;
+}
+.view-table[data-mode="1p"] .lina-stage[data-action="shake"] .lina-frame-shake2 {
+  animation: lina-shake-swap-b .28s steps(1,end) infinite, lina-character-shake .28s ease-in-out infinite;
+}
+@keyframes lina-character-shake {
+  0%,100% { transform: translate3d(0,0,0); }
+  50% { transform: translate3d(0,2px,0); }
+}
+
+.view-table[data-mode="1p"] .lina-speech-bubble {
+  position: absolute;
+  left: 10px;
+  top: var(--speech-top, 220px);
+  transform: none;
+  margin: 0;
+  width: calc(100% - 20px);
+  max-width: none;
+  box-sizing: border-box;
+  padding: 4px 10px;
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 8px;
+  z-index: 5;
+}
+.view-table[data-mode="1p"] .lina-speech-bubble .com-header { display: contents; }
+.view-table[data-mode="1p"] .lina-speech-bubble .com-name { grid-column: 1; grid-row: 1; white-space: nowrap; }
+.view-table[data-mode="1p"] .lina-speech-bubble .com-speech {
+  grid-column: 2; grid-row: 1;
+  font-size: 12px; line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.view-table[data-mode="1p"] .lina-speech-bubble .com-cup-pill { grid-column: 3; grid-row: 1; white-space: nowrap; }
+
+/* Online header: one compact row */
+.view-table[data-mode="online"] .mp-turn-card {
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 6px;
+  min-height: 30px;
+  box-sizing: border-box;
+  position: relative;
+  z-index: 4;
+}
+.view-table[data-mode="online"] .mp-room-bar {
+  flex: 0 0 auto;
+  margin: 0;
+  gap: 5px;
+}
+.view-table[data-mode="online"] .mp-turn-msg {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: right;
+  font-size: 11px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.view-table[data-mode="online"] .mp-seats {
+  position: absolute;
+  left: 0; right: 0;
+  top: 0;
+  bottom: auto;
+  height: var(--mp-h, 120px);
+  display: grid;
+  grid-template-columns: repeat(var(--mp-cols, 1), minmax(0,1fr));
+  align-items: start;
+  justify-items: center;
+  gap: 4px;
+  padding: 2px 0 0;
+  box-sizing: border-box;
+  z-index: 3;
+}
+.view-table[data-mode="online"] .mp-seats[hidden] { display: none; }
+.view-table[data-mode="online"] .mp-seats .mp-seat {
+  position: relative;
+  inset: auto;
+  left: auto;
+  top: auto;
+  transform: none !important;
+  width: 100%;
+  min-width: 0;
+  max-width: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: none;
+  box-sizing: border-box;
+}
+.view-table[data-mode="online"] .mp-seats .mp-seat-cup-wrap {
+  flex: 0 0 auto;
+  width: 76%;
+  max-width: 76px;
+  height: var(--mp-cup-h, 64px);
+  margin-top: 0;
+}
+.view-table[data-mode="online"] .mp-seats .mp-seat-cup {
+  width: 100%;
+  height: calc(100% - 8px);
+  margin-top: 8px;
+  object-fit: contain;
+}
+.view-table[data-mode="online"] .mp-seats .mp-seat.is-peeking .mp-seat-cup-wrap {
+  animation: mp-cup-peek-small .85s ease-in-out infinite;
+  transform: translateY(-4px);
+}
+@keyframes mp-cup-peek-small {
+  0%,100% { transform: translateY(-4px) rotate(-3deg); }
+  50% { transform: translateY(-6px) rotate(-4deg); }
+}
+.view-table[data-mode="online"] .mp-seats .mp-seat-name {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  padding: 1px 3px;
+  font-size: 11px;
+  line-height: 1.25;
+  flex: 0 0 auto;
+}
+.view-table[data-mode="online"] .mp-seats .mp-seat-peek-pill {
+  position: relative;
+  order: 2;
+  top: auto;
+  left: auto;
+  transform: none;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  padding: 1px 2px;
+  border-radius: 5px;
+  font-size: 9px;
+  line-height: 1.15;
+  animation: none;
+}
+.view-table[data-mode="online"] .mp-seats[data-count="6"] .mp-seat-name,
+.view-table[data-mode="online"] .mp-seats[data-count="5"] .mp-seat-name {
+  font-size: 10px;
+  padding: 1px 2px;
+}
+
+.view-table .bid-announce,
+.view-table[data-mode="1p"] .bid-announce,
+.view-table[data-mode="online"] .bid-announce {
+  position: absolute;
+  left: 50%;
+  top: var(--bid-top, 280px);
+  bottom: auto;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 100%;
+  height: var(--bid-h, 76px);
+  min-height: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 2px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  z-index: 4;
+}
+.view-table .bid-announce[data-state="empty"] {
+  top: calc(var(--bid-top, 280px) + (var(--bid-h, 76px) - 32px) / 2);
+  height: 32px;
+  min-height: 0;
+  padding: 2px 14px;
+}
+.view-table .bid-announce-who {
+  display: block;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.3;
+  flex: 0 1 auto;
+}
+.view-table .bid-empty-text { white-space: nowrap; }
+.view-table .bid-announce-hero {
+  padding: 0 6px;
+  gap: 4px;
+  flex: 0 0 auto;
+  line-height: 1;
+}
+.view-table .bid-qty-num { font-size: 40px; }
+.view-table .bid-unit-txt { font-size: 22px; }
+.view-table .bid-face-num { font-size: 30px; }
+.view-table .bid-open-word { font-size: 42px; }
+.view-table .bid-die-icon { width: 36px; height: 36px; }
+.view-table .bid-announce.is-pop .bid-announce-hero { animation: bid-pop-contained .28s ease-out both; }
+@keyframes bid-pop-contained {
+  0% { transform: scale(.75); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.view-table .cup-stage.is-compact .bid-announce,
+.view-table[data-mode] .cup-stage.is-compact .bid-announce {
+  flex-direction: row;
+  gap: 4px;
+  padding: 1px 4px;
+}
+.view-table[data-mode] .cup-stage.is-compact .bid-announce-who {
+  max-width: 35%;
+  padding: 2px 6px;
+  font-size: 10px;
+  letter-spacing: 0;
+}
+.view-table .cup-stage.is-compact .bid-qty-num { font-size: 30px; }
+.view-table .cup-stage.is-compact .bid-unit-txt { font-size: 17px; }
+.view-table .cup-stage.is-compact .bid-face-num { font-size: 23px; }
+.view-table .cup-stage.is-compact .bid-open-word { font-size: 30px; }
+.view-table .cup-stage.is-compact .bid-die-icon { width: 28px; height: 28px; }
+
+/* Player zone clips only the extended forearm at the game's side edges. */
+.view-table .player-seat,
+.view-table .cup-stage[data-peeking] .player-seat {
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  top: var(--player-top, 360px);
+  bottom: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  display: block;
+  overflow: hidden;
+  overflow: clip;
+  z-index: 6;
+  pointer-events: none;
+  transform: none;
+  animation: none;
+}
+.view-table.is-peeking .player-seat { z-index: 20; }
+.view-table .player-art-clip {
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  bottom: var(--hint-h, 28px);
+  overflow: hidden;
+  overflow: clip;
+  transform: none;
+}
+.view-table .cup-3d-wrap.hand-stage,
+.view-table .cup-stage[data-peeking] .cup-3d-wrap.hand-stage,
+.view-table .hand-stage.is-shaking {
+  position: absolute;
+  left: var(--hand-left, 0px);
+  top: var(--hand-top, 0px);
+  width: var(--hand-size, 250px);
+  height: var(--hand-size, 250px);
+  aspect-ratio: auto;
+  margin: 0;
+  transform: none !important;
+  animation: none !important;
+  transition: none;
+  filter: none;
+}
+.view-table .hand-stage .hand-player,
+.view-table .hand-stage .hand-idle,
+.view-table .hand-stage .hand-shake,
+.view-table .hand-stage .hand-lift {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--hand-art-width, 250%);
+  height: 100%;
+  max-width: none;
+  object-fit: fill;
+  transform: none;
+}
+.view-table .hand-stage .player-tray { filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
+.view-table .hand-stage .hand-idle,
+.view-table .hand-stage .hand-shake,
+.view-table .hand-stage .hand-lift { filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
+.view-table .hand-stage.is-shaking .hand-shake {
+  opacity: 1;
+  animation: player-hand-shake .18s ease-in-out infinite;
+}
+.view-table .cup-stage[data-peeking="true"] .hand-stage .hand-lift {
+  animation: player-hand-lift .22s ease-out;
+}
+@keyframes player-hand-shake {
+  0%,100% { transform: translate3d(0,0,0); }
+  25% { transform: translate3d(-4px,-4px,0); }
+  50% { transform: translate3d(4px,-1px,0); }
+  75% { transform: translate3d(-2px,2px,0); }
+}
+@keyframes player-hand-lift {
+  from { transform: translate3d(0,4px,0); }
+  to { transform: translate3d(0,0,0); }
+}
+
+.view-table .player-seat .stage-hint,
+.view-table .player-seat .peek-summary {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: auto;
+  bottom: 0;
+  width: auto;
+  height: calc(var(--hint-h, 28px) - 5px);
+  min-height: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.15;
+  letter-spacing: 0;
+  z-index: 7;
+  white-space: nowrap;
+}
+.view-table .player-seat .stage-hint {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 0 10px;
+}
+.view-table .player-seat .peek-summary { background: none; }
+.view-table .cup-stage[data-peeking="true"] .player-seat .stage-hint { visibility: hidden; }
+.view-table #player-seat-tag { display: none !important; }
+
+/* Open button */
+.view-table .bid-actions-grid {
+  grid-template-columns: .95fr 1.35fr 1.08fr;
+  gap: 6px;
+  align-items: stretch;
+}
+html[lang="ja"] .view-table .bid-actions-grid {
+  grid-template-columns: .78fr 1.30fr 1.12fr;
+}
+.view-table #btn-open,
+.view-table #btn-open:not(:disabled),
+.view-table #btn-open:disabled {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 52px;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 4px 4px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+  opacity: 1;
+  filter: none;
+}
+.view-table #btn-open svg,
+.view-table #btn-open img {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 22px;
+  display: block;
+  margin: 0;
+}
+.view-table #btn-open span {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.view-table #btn-open:disabled {
+  color: #e5cdd5;
+  border-color: #8b5b72;
+  background: linear-gradient(180deg,#482039 0%,#2b1225 100%);
+  box-shadow: inset 0 -2px 0 rgba(15,3,12,.65);
+}
+.view-table #btn-open:disabled svg { color: #dfc3cf; opacity: .85; }
+.view-table #btn-open:disabled span { color: #e5cdd5; text-shadow: none; }
+.view-table #btn-open:not(:disabled) svg { color: #fff4cf; }
+.view-table .bid-actions-grid .ps1-action-btn {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+  font-weight: 800;
+}
+html[lang="ja"] .view-table #btn-bid-label { gap: 0; }
+html[lang="ja"] .view-table #btn-bid-label .bid-btn-txt { font-size: 11px; }
+html[lang="ja"] .view-table #btn-bid-label .bid-btn-num { font-size: 17px; padding: 0; }
+
+@media (max-height: 700px) {
+  :root { --toolbar-h: 60px; }
+  .toolbar .brand-logo { height: 52px; }
+  .view-table .action-dock { height: 107px; min-height: 107px; padding: 5px 7px; }
+  .view-table .bid-picker-row { margin-bottom: 4px; }
+  .view-table .qty-control { height: 34px; }
+  .view-table .bid-actions-grid .ps1-action-btn,
+  .view-table #btn-open,
+  .view-table #btn-open:not(:disabled),
+  .view-table #btn-open:disabled { height: 50px; min-height: 50px; }
+  .view-table[data-mode="1p"] .lina-speech-bubble { padding: 2px 8px; gap: 6px; }
+  .view-table[data-mode="1p"] .lina-speech-bubble .com-name,
+  .view-table[data-mode="1p"] .lina-speech-bubble .com-speech { font-size: 11px; }
+}
+@media (max-width: 350px) {
+  .toolbar .brand-logo { height: 48px; }
+  .view-table #btn-open svg { flex-basis: 16px; width: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .view-table[data-mode="1p"] .lina-stage[data-action="shake"] .lina-frame-main,
+  .view-table[data-mode="1p"] .lina-stage[data-action="shake"] .lina-frame-shake2,
+  .view-table .hand-stage.is-shaking .hand-shake,
+  .view-table .cup-stage[data-peeking="true"] .hand-stage .hand-lift,
+  .toolbar .brand-logo .cover-logo-lit,
+  .view-table[data-mode="online"] .mp-seats .mp-seat.is-peeking .mp-seat-cup-wrap,
+  .view-table .bid-announce.is-pop .bid-announce-hero {
+    animation: none;
+  }
+  .view-table[data-mode="1p"] .lina-stage[data-action="shake"] .lina-frame-main { opacity: 1; }
+  .view-table[data-mode="1p"] .lina-stage[data-action="shake"] .lina-frame-shake2 { opacity: 0; }
+}
+
+@media (max-height: 700px) {
+ .view-table .face-btn { height: 34px; }
+ .view-table .face-btn img { width: 27px; height: 27px; }
+}
+/* Clip the blurred side fill to the scene bounds. */
+.view-table[data-mode="1p"] .lina-stage { clip-path: inset(0 0 -1000px 0); }
+
+.view-table.is-peeking .cup-stage[data-peeking] .player-seat {
+ z-index: 20;
+}
+
+
+/* Multiplayer peek indicators stay below each player's name. */
+.view-table[data-mode="online"] .mp-seats .mp-seat {
+ display: grid;
+ grid-template-columns: minmax(0,1fr);
+ grid-template-rows: var(--mp-cup-h,64px) 21px auto;
+ justify-items: center;
+ align-items: center;
+ gap: 3px;
+}
+.view-table[data-mode="online"] .mp-seats .mp-seat-cup-wrap {
+ grid-row: 1;
+ grid-column: 1;
+}
+.view-table[data-mode="online"] .mp-seats .mp-seat-name {
+ grid-row: 2;
+ grid-column: 1;
+ height: 21px;
+}
+.view-table[data-mode="online"] .mp-seats .mp-seat-peek-pill {
+ grid-row: 3;
+ grid-column: 1;
+ position: relative;
+ inset: auto;
+ margin: 0;
+ transform: none !important;
+ min-width: 0;
+ border-width: 1px;
+ font-size: 9px;
+ line-height: 1.2;
+}
+
+/* Darken the lounge behind online controls without changing the scene. */
+.view-table[data-mode="online"] > .bg-img {
+ filter: brightness(.72);
+}
+
+/* Six-player results fit without hiding the next-round action. */
+.reveal-cups-list.is-dense {
+ display: flex;
+ flex-direction: column;
+ gap: 5px;
+}
+.reveal-cups-list.is-dense .reveal-cup-row {
+ display: grid;
+ grid-template-columns: 78px minmax(0,1fr);
+ align-items: center;
+ gap: 6px;
+ padding: 4px 7px;
+}
+.reveal-cups-list.is-dense .reveal-cup-head {
+ display: flex;
+ flex-direction: column;
+ align-items: flex-start;
+ justify-content: center;
+ margin: 0;
+ min-width: 0;
+ line-height: 1.2;
+ font-size: 11px;
+}
+.reveal-cups-list.is-dense .reveal-cup-head > span:first-child {
+ display: block;
+ width: 100%;
+ overflow: hidden;
+ text-overflow: ellipsis;
+ white-space: nowrap;
+}
+.reveal-cups-list.is-dense .reveal-die-cell {
+ padding: 1px;
+}
+.reveal-card.is-dense {
+ gap: 7px;
+ padding: 10px;
+}
+.reveal-card.is-dense .loser-banner {
+ padding: 6px 8px;
+}
+.reveal-card.is-dense .loser-prop {
+ width: 42px;
+ height: 42px;
+}
+.reveal-card > * {
+ flex-shrink: 0;
+}
+
+@media (max-height: 700px) {
+ .reveal-card.is-dense {
+   gap: 5px;
+   padding: 8px;
+ }
+ .reveal-cups-list.is-dense { gap: 4px; }
+ .reveal-cups-list.is-dense .reveal-cup-row { padding: 2px 6px; }
+ .reveal-cups-list.is-dense .reveal-die-cell img {
+   width: 100%;
+   max-width: 32px;
+ }
+ .reveal-card.is-dense .reveal-title { font-size: 17px; }
+ .reveal-card.is-dense .loser-text-wrap strong { font-size: 14px; }
+ .reveal-card.is-dense .loser-text-wrap span { font-size: 11px; line-height: 1.2; }
+ .reveal-card.is-dense #btn-reveal-next { padding: 8px; }
+}
+
+/* Keep the full Lina scene and blend reduced-width side edges smoothly. */
+.view-table[data-mode="1p"] .lina-stage.is-inset {
+ background: linear-gradient(180deg,rgba(20,4,22,.9) 0%,rgba(25,4,25,.88) 75%,rgba(25,4,25,0) 100%);
+}
+
+/* Compact bid: keep speaker and announcement on separate readable lines. */
+.view-table .cup-stage.is-compact .bid-announce,
+.view-table[data-mode] .cup-stage.is-compact .bid-announce {
+ flex-direction: column;
+ gap: 1px;
+ padding: 0 4px;
+}
+.view-table[data-mode] .cup-stage.is-compact .bid-announce-who {
+ max-width: 100%;
+ padding: 0 7px;
+ font-size: 10px;
+ line-height: 1.35;
+ letter-spacing: 0;
+ flex: 0 0 auto;
+}
+.view-table .cup-stage.is-compact .bid-qty-num { font-size: 28px; }
+.view-table .cup-stage.is-compact .bid-unit-txt { font-size: 16px; }
+.view-table .cup-stage.is-compact .bid-face-num { font-size: 22px; }
+.view-table .cup-stage.is-compact .bid-open-word { font-size: 28px; }
+.view-table .cup-stage.is-compact .bid-die-icon { width: 25px; height: 25px; }
+.view-table .cup-stage:not(.is-compact) .bid-qty-num { font-size: 36px; }
+
+/* Remove the extra dark backing behind inset scenes. */
+.view-table[data-mode="1p"] .lina-stage.is-inset { background: none; }
+
+/* Aligned extended scenery fills short-screen side areas. */
+.view-table[data-mode="1p"] .lina-side-fill {
+ position: absolute;
+ inset: auto;
+ top: 0;
+ left: calc((100% - var(--scene-w, 390px) * 1.333333) / 2);
+ width: calc(var(--scene-w, 390px) * 1.333333);
+ height: var(--scene-h, 260px);
+ max-width: none;
+ object-fit: fill;
+ filter: none;
+ transform: none;
+ clip-path: none;
+}
+.view-table[data-mode="1p"] .lina-stage.is-inset .lina-sprite-wrap {
+ -webkit-mask-image: linear-gradient(180deg,#000 0%,#000 87%,transparent 100%), linear-gradient(90deg,transparent 0%,#000 3%,#000 97%,transparent 100%);
+ mask-image: linear-gradient(180deg,#000 0%,#000 87%,transparent 100%), linear-gradient(90deg,transparent 0%,#000 3%,#000 97%,transparent 100%);
+ -webkit-mask-composite: source-in;
+ mask-composite: intersect;
+}
+.view-table[data-mode="online"] > .bg-img { filter: none; }
+
+.reveal-cups-list.is-dense .reveal-dice-grid {
+ grid-template-columns: repeat(6,minmax(0,1fr));
+ justify-items: center;
+}
+.reveal-card.is-dense .reveal-cups-list .reveal-die-cell {
+ width: 100%;
+}
+
+/* Dedicated status row above the intact 1P scene, with headroom for Lina. */
+.view-table[data-mode="1p"] .status-strip::before {
+ content: "";
+ position: absolute;
+ left: -10px;
+ right: -10px;
+ top: -6px;
+ bottom: -5px;
+ background: linear-gradient(180deg,#230a26 0%,#1e0119 100%);
+ z-index: -1;
+ pointer-events: none;
+}
+.view-table .status-strip .status-tag {
+ box-sizing: border-box;
+ padding: 1px 8px;
+ line-height: 15px;
+ font-size: 11px;
+ white-space: nowrap;
+}
+
+/* Short cover: keep every die visible above the menu. */
+@media (max-height: 700px) {
+ .view-cover .cover-content { padding-bottom: calc(8px + env(safe-area-inset-bottom,0px)); }
+ .view-cover .cover-bottom { gap: 4px; }
+ .view-cover .cover-pill { padding: 1px 10px; line-height: 16px; font-size: 11px; }
+ .view-cover .mode-btn {
+   display: grid;
+   grid-template-columns: 50px minmax(0,1fr);
+   grid-template-rows: auto auto;
+   align-items: center;
+   justify-items: start;
+   column-gap: 6px;
+   row-gap: 1px;
+   height: 52px;
+   min-height: 52px;
+   box-sizing: border-box;
+   padding: 4px 6px;
+   text-align: left;
+ }
+ .view-cover .mode-art {
+   grid-column: 1; grid-row: 1 / 3;
+   width: 50px; height: 38px;
+ }
+ .view-cover .mode-name {
+   grid-column: 2; grid-row: 1;
+   align-self: end;
+   font-size: 13px; line-height: 1.15; letter-spacing: 0;
+   white-space: nowrap;
+ }
+ .view-cover .mode-sub {
+   grid-column: 2; grid-row: 2;
+   align-self: start;
+   font-size: 10px; line-height: 1.15;
+   white-space: nowrap;
+ }
+}
+
+/* Longer Japanese and Korean bids use two centered lines with large numerals. */
+html[lang="ja"] .view-table .bid-actions-grid {
+ grid-template-columns: .94fr 1.18fr 1.12fr;
+}
+html[lang="ja"] .view-table #btn-bid-label,
+html[lang="ko"] .view-table #btn-bid-label {
+ display: flex;
+ flex-wrap: wrap;
+ justify-content: center;
+ align-items: center;
+ align-content: center;
+ width: 100%;
+ column-gap: 1px;
+ row-gap: 1px;
+}
+html[lang="ja"] .view-table #btn-bid-label > :first-child,
+html[lang="ko"] .view-table #btn-bid-label > :first-child {
+ flex: 0 0 100%;
+ text-align: center;
+ font-size: 11px;
+ line-height: 13px;
+}
+html[lang="ja"] .view-table #btn-bid-label .bid-btn-num,
+html[lang="ko"] .view-table #btn-bid-label .bid-btn-num {
+ font-size: 20px;
+ line-height: 22px;
+ padding: 0 1px;
+}
+html[lang="ja"] .view-table #btn-bid-label .bid-btn-txt:not(:first-child) {
+ font-size: 12px;
+ line-height: 18px;
+}
+
+/* Keep announcements readable during the spotlight peek. */
+.view-table.is-peeking .cup-stage .bid-announce { z-index: 18; }
+.view-table[data-mode="online"] .mp-seats[data-count="5"] .mp-seat-peek-pill,
+.view-table[data-mode="online"] .mp-seats[data-count="6"] .mp-seat-peek-pill {
+ justify-self: stretch;
+ width: 100%;
+ max-width: 100%;
+ padding-left: 0;
+ padding-right: 0;
+ font-size: 8.5px;
+}
+
+/* Preserve the visibility of the lower dice on the short cover. */
+@media (max-height: 700px) {
+ .view-cover .cover-content {
+   background: linear-gradient(180deg, transparent 0%, transparent 87%, rgba(45,0,25,.25) 91%, rgba(30,3,25,.75) 100%);
+ }
+}
+
+/* Keep Lina's dialogue fully readable while the surrounding scene is dimmed. */
+.view-table.is-peeking[data-mode="1p"] .lina-stage { z-index: 17; }
+.view-table.is-peeking[data-mode="1p"] .lina-sprite-wrap,
+.view-table.is-peeking[data-mode="1p"] .lina-side-fill,
+.view-table.is-peeking[data-mode="1p"] .lina-stage.is-inset .lina-side-fill {
+ filter: brightness(.35);
+}
+.view-table.is-peeking .status-strip { z-index: 17; }
+
+/* Japanese peek label: prevent a single orphan character on the second line. */
+html[lang="ja"] .view-table #btn-peek {
+ padding-left: 3px;
+ padding-right: 3px;
+ font-size: 11px;
+ letter-spacing: 0;
+ text-wrap: balance;
+}
+html[lang="ja"] .view-table .bid-actions-grid {
+ grid-template-columns: 1fr 1.22fr 1.05fr;
+}
+
+/* Keep Lina's cup and hands fully opaque before the lower scene fades. */
+.view-table[data-mode="1p"] .lina-sprite-wrap {
+ -webkit-mask-image: linear-gradient(180deg,#000 0%,#000 91%,transparent 100%);
+ mask-image: linear-gradient(180deg,#000 0%,#000 91%,transparent 100%);
+}
+.view-table[data-mode="1p"] .lina-stage.is-inset .lina-sprite-wrap {
+ -webkit-mask-image: linear-gradient(180deg,#000 0%,#000 91%,transparent 100%), linear-gradient(90deg,transparent 0%,#000 3%,#000 97%,transparent 100%);
+ mask-image: linear-gradient(180deg,#000 0%,#000 91%,transparent 100%), linear-gradient(90deg,transparent 0%,#000 3%,#000 97%,transparent 100%);
+ -webkit-mask-composite: source-in;
+ mask-composite: intersect;
+}
+.view-table[data-mode="1p"] .lina-side-fill {
+ -webkit-mask-image: linear-gradient(180deg,#000 0%,#000 91%,transparent 100%);
+ mask-image: linear-gradient(180deg,#000 0%,#000 91%,transparent 100%);
+}

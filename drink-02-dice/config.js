@@ -1,6 +1,6 @@
 /* 良緣大話骰 PS1 Edition — Config */
 window.RYOEN_DICE_CONFIG = {
-  version: "20270102j",
+  version: "20270102k",
   dicePerPlayer: 6,
   minPlayers: 2,
   maxPlayers: 6,
@@ -10,7 +10,7 @@ window.RYOEN_DICE_CONFIG = {
   shakeDurationMs: 1150,
   assets: {
     bgCover: "assets/ps1/bg-cover-v4.jpg?v=20270102g",
-    bgTable: "assets/ps1/bg-table.png",
+    bgTable: "assets/ps1/bg-table-v4.png?v=20270102k",
     cupClosed: "assets/ps1/cup-closed.png",
     cupOpen: "assets/ps1/cup-open.png",
     neonHeart: "assets/ps1/neon-heart.png",
@@ -21,12 +21,12 @@ window.RYOEN_DICE_CONFIG = {
       shock: "assets/ps1/com-shock.png",
     },
     lina: {
-      idle: "assets/ps1/lina-scene-idle.jpg?v=20270102j",
-      shake1: "assets/ps1/lina-scene-shake1.jpg?v=20270102j",
-      shake2: "assets/ps1/lina-scene-shake2.jpg?v=20270102j",
-      peek: "assets/ps1/lina-scene-peek.jpg?v=20270102j",
-      smirk: "assets/ps1/lina-scene-smirk.jpg?v=20270102j",
-      shock: "assets/ps1/lina-scene-shock.jpg?v=20270102j",
+      idle: "assets/ps1/lina-v4-idle.webp?v=20270102k",
+      shake1: "assets/ps1/lina-v4-shake1.webp?v=20270102k",
+      shake2: "assets/ps1/lina-v4-shake2.webp?v=20270102k",
+      peek: "assets/ps1/lina-v4-peek.webp?v=20270102k",
+      smirk: "assets/ps1/lina-v4-smirk.webp?v=20270102k",
+      shock: "assets/ps1/lina-v4-shock.webp?v=20270102k",
     },
     dice: [
       "assets/ps1/die-1.png",
