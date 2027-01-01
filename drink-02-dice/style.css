@@ -1336,10 +1336,12 @@ html, body {
   background: #2d0019;
 }
 .view-cover > .bg-img,
+.view-cover > .cover-wink,
 .view-cover .cover-content .cover-title-box {
   --cover-w: min(105cqw, max(100cqw, 66.6667cqh));
 }
-.view-cover > .bg-img {
+.view-cover > .bg-img,
+.view-cover > .cover-wink {
   inset: 0 auto auto 50%;
   width: var(--cover-w);
   height: calc(var(--cover-w) * 1.5);
@@ -1643,3 +1645,48 @@ html[lang="ko"] .view-cover .cover-sub {
 .ps1-action-btn[hidden] { display: none !important; }
 .lobby-actions:has(#btn-lobby-start[hidden]) { grid-template-columns: 1fr; }
 
+
+/* Cover: 麗娜 single-eye wink; the other eye remains the original image */
+.view-cover > .cover-wink {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+.cover-wink-frame {
+  position: absolute;
+  left: 65.820313%;
+  top: 37.369792%;
+  width: 7.8125%;
+  height: 2.604167%;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cover-wink-half { animation: rena-wink-half 10.6s steps(1, end) infinite; }
+  .cover-wink-closed { animation: rena-wink-closed 10.6s steps(1, end) infinite; }
+}
+@keyframes rena-wink-half {
+  0% { opacity: 0; }
+  18.8679% { opacity: 1; }
+  21.5094% { opacity: 0; }
+  62.2642% { opacity: 1; }
+  64.9057% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes rena-wink-closed {
+  0% { opacity: 0; }
+  19.434% { opacity: 1; }
+  20.9434% { opacity: 0; }
+  62.8302% { opacity: 1; }
+  64.3396% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover-wink-frame,
+  .cover-wink-half,
+  .cover-wink-closed {
+    animation: none;
+    opacity: 0;
+  }
+}
