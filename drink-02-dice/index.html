@@ -2,60 +2,137 @@
 <html lang="zh-Hant-TW">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" id="theme-color">
-  <title></title>
+  <title>骰盅</title>
   <link rel="icon" id="favicon" href="data:,">
-  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20270101e">
 </head>
 <body>
-  <main class="game">
-    <img class="background" data-art="bg" alt="" hidden>
-    <header class="toolbar">
-      <img class="logo" data-art="logo" alt="">
-      <h1 data-text="title"></h1>
-      <button id="rules" data-text="rules" aria-haspopup="dialog" aria-controls="instructions"></button>
-      <button id="reset" data-text="reset"></button>
-      <button id="sound" aria-pressed="true"></button>
-    </header>
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="ico-back" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ico-rules" viewBox="0 0 24 24"><path d="M6 5.5h9.5A2.5 2.5 0 0 1 18 8v11.5H8.2A2.2 2.2 0 0 0 6 21.7V5.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M6 5.5A2.2 2.2 0 0 1 8.2 3.3H18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M9.2 10h6.2M9.2 13.4h4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="ico-reset" viewBox="0 0 24 24"><path d="M4.66 10.03A7.6 7.6 0 1 0 9.35 4.82" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="butt"/><path d="M6.55 5.62 9.72 2.28 10.92 7.02Z" fill="currentColor" stroke="currentColor" stroke-width=".4" stroke-linejoin="round"/></symbol>
+    <symbol id="ico-sound-on" viewBox="0 0 24 24"><path d="M4.5 9.2h3.1L12 5.8v12.4L7.6 14.8H4.5V9.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15.2 9.1a3.4 3.4 0 0 1 0 5.8M17.6 7a6 6 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="ico-sound-off" viewBox="0 0 24 24"><path d="M4.5 9.2h3.1L12 5.8v12.4L7.6 14.8H4.5V9.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m15.2 9.4 4.4 5.2M19.6 9.4l-4.4 5.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="ico-close" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="ico-play" viewBox="0 0 24 24"><path d="M8.2 5.8v12.4L18.4 12 8.2 5.8Z" fill="currentColor"/></symbol>
+  </svg>
 
-    <div class="board" data-phase="ready">
-      <div class="seg" role="group" data-label="countLabel"></div>
+  <main class="game" data-screen="cover">
+    <section class="cover" data-testid="dice-cover">
+      <div data-label="langLabel" class="lang-switch" role="group" data-testid="dice-lang">
+        <button type="button" data-lang="en" data-testid="dice-lang-en">EN</button>
+        <button type="button" data-lang="zh" data-testid="dice-lang-zh">中</button>
+        <button type="button" data-lang="ja" data-testid="dice-lang-ja">JP</button>
+        <button type="button" data-lang="ko" data-testid="dice-lang-ko">KR</button>
+      </div>
+      <div class="sign">
+        <div class="brand">良緣社</div>
+        <div class="wordmark" data-text="title"></div>
+        <div class="emblem" aria-hidden="true">
+          <img src="assets/dice-3.svg?v=20270101d" alt=""><img src="assets/dice-5.svg?v=20270101d" alt="">
+        </div>
+      </div>
+      <div class="cover-dock">
+        <button type="button" id="play" class="play-btn" data-testid="dice-play">
+          <svg aria-hidden="true"><use href="#ico-play"/></svg>
+          <span data-text="play"></span>
+        </button>
+      </div>
+      <p class="cover-note" data-text="drinkNote"></p>
+    </section>
 
-      <div class="cup" aria-hidden="true">
-        <div class="cup-art">
-          <div class="cup-body"><img data-art="cupBody" alt="" hidden></div>
-          <div class="lid"><img data-art="cupLid" alt="" hidden></div>
+    <section class="play-screen" hidden>
+      <img class="background" src="assets/neon-bg.webp" alt="">
+      <div class="veil" aria-hidden="true"></div>
+      <header class="toolbar">
+        <button id="back" class="tool-btn" data-testid="dice-back">
+          <svg aria-hidden="true"><use href="#ico-back"/></svg>
+          <span data-text="back"></span>
+        </button>
+        <h1 data-text="title"></h1>
+        <button id="rules" class="tool-btn" aria-haspopup="dialog" aria-controls="instructions">
+          <svg aria-hidden="true"><use href="#ico-rules"/></svg>
+          <span data-text="rules"></span>
+        </button>
+        <button id="reset" class="tool-btn" data-testid="dice-reset" aria-haspopup="dialog" aria-controls="reset-confirm">
+          <svg aria-hidden="true"><use href="#ico-reset"/></svg>
+          <span data-text="reset"></span>
+        </button>
+        <button id="sound" class="tool-btn" aria-pressed="true">
+          <svg class="ico-on" aria-hidden="true"><use href="#ico-sound-on"/></svg>
+          <svg class="ico-off" aria-hidden="true"><use href="#ico-sound-off"/></svg>
+          <span data-text="soundLabel"></span>
+        </button>
+      </header>
+
+      <div class="board" data-phase="ready">
+        <div class="seg" role="group" data-label="countLabel"></div>
+
+        <div class="cup" aria-hidden="true">
+          <div class="cup-art">
+            <div class="cup-body"><img data-art="cupBody" alt="" hidden></div>
+            <div class="lid"><img data-art="cupLid" alt="" hidden></div>
+          </div>
+        </div>
+
+        <div class="plate panel" data-testid="dice-plate">
+          <p class="plate-empty" role="status"></p>
+          <em class="peek-tag" hidden></em>
+          <div class="dice-row" hidden></div>
+        </div>
+        <div class="results">
+          <div role="group" data-label="stats" class="dice-stats" data-testid="dice-stats" hidden></div>
+          <p class="hint"></p>
+          <button id="permission" data-text="permission" hidden></button>
+        </div>
+
+        <button id="shake" class="big-btn primary" data-text="shake" data-testid="dice-shake"></button>
+        <div class="dice-actions">
+          <button id="peek" class="big-btn" data-text="peek" data-testid="dice-peek" disabled></button>
+          <button id="open" class="big-btn" data-text="open" data-testid="dice-open" disabled></button>
+        </div>
+        <div class="switch">
+          <span id="wild-label" data-text="wild"></span>
+          <button id="wild" data-testid="dice-wild" aria-labelledby="wild-label wild"></button>
         </div>
       </div>
 
-      <div class="plate panel" data-testid="dice-plate">
-        <p class="plate-empty" role="status"></p>
-        <em class="peek-tag" hidden></em>
-        <div class="dice-row" hidden></div>
-      </div>
-      <div class="dice-stats" data-testid="dice-stats" hidden></div>
-
-      <button id="shake" class="big-btn primary" data-text="shake" data-testid="dice-shake"></button>
-      <div class="dice-actions">
-        <button id="peek" class="big-btn" data-text="peek" data-testid="dice-peek" disabled></button>
-        <button id="open" class="big-btn" data-text="open" data-testid="dice-open" disabled></button>
-      </div>
-      <div class="switch">
-        <span id="wild-label" data-text="wild"></span>
-        <button id="wild" data-testid="dice-wild" aria-labelledby="wild-label wild"></button>
-      </div>
-      <button id="permission" data-text="permission" hidden></button>
-      <p class="hint"></p>
-    </div>
+    </section>
 
     <dialog id="instructions" aria-labelledby="rules-title">
-      <h2 id="rules-title" data-text="rulesTitle"></h2>
-      <ol></ol>
-      <form method="dialog"><button class="big-btn primary" data-text="close" autofocus></button></form>
+      <header class="rules-head">
+        <h2 id="rules-title" data-text="rulesTitle"></h2>
+        <p class="rules-kicker" data-text="rulesSub"></p>
+      </header>
+      <div class="rules-steps"></div>
+      <form method="dialog">
+        <button class="big-btn primary close-btn">
+          <svg aria-hidden="true"><use href="#ico-close"/></svg>
+          <span data-text="close"></span>
+        </button>
+      </form>
     </dialog>
+    <dialog id="reset-confirm" aria-labelledby="reset-title" data-testid="dice-reset-confirm">
+      <h2 id="reset-title" data-text="resetTitle"></h2>
+      <p class="reset-copy" data-text="resetBody"></p>
+      <div class="reset-actions">
+        <button type="button" class="big-btn primary" id="reset-yes" data-testid="dice-reset-yes">
+          <span data-text="resetConfirm"></span>
+        </button>
+        <button type="button" class="big-btn" id="reset-no" data-testid="dice-reset-no">
+          <span data-text="cancel"></span>
+        </button>
+      </div>
+    </dialog>
+    <p id="toast" class="toast" role="status" hidden data-testid="dice-toast"></p>
   </main>
-  <script src="config.js"></script>
-  <script src="game.js"></script>
+  <script src="config.js?v=20270101e"></script>
+  <script src="locales.js?v=20270101e"></script>
+  <script src="game.js?v=20270101d"></script>
 </body>
 </html>
