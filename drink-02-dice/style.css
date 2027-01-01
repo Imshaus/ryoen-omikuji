@@ -1690,3 +1690,624 @@ html[lang="ko"] .view-cover .cover-sub {
     opacity: 0;
   }
 }
+
+/* ===== TABLE OVERHAUL v2: 麗娜 facing player, 2–6P seats, Peek spotlight, Gold-stroked Bid Announce, Active 開 btn ===== */
+
+/* Full-table peek vignette spotlight */
+.peek-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse 62% 38% at 50% 66%,
+    rgba(255, 210, 140, 0.06) 0%,
+    rgba(24, 5, 24, 0.52) 48%,
+    rgba(6, 1, 10, 0.90) 86%,
+    rgba(3, 0, 6, 0.96) 100%
+  );
+  transition: opacity 0.16s ease-out;
+}
+.view-table.is-peeking .peek-vignette {
+  opacity: 1;
+}
+
+.view-table .table-layout {
+  gap: 4px;
+  padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Compact multiplayer top bar so the table stage gets max room */
+.view-table .mp-turn-card {
+  padding: 5px 8px;
+  gap: 3px;
+}
+.view-table .mp-players-strip {
+  display: none;
+}
+.view-table .mp-turn-msg {
+  font-size: 11px;
+  margin: 0;
+}
+
+/* Rich table stage */
+.view-table .cup-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 0 4px;
+  overflow: visible;
+}
+
+/* Decorative table glass & chips prop */
+.table-prop {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.65));
+}
+.table-prop-right {
+  right: -6px;
+  bottom: 18px;
+  width: 78px;
+  height: auto;
+  opacity: 0.92;
+}
+.view-table[data-mode="online"] .table-prop-right {
+  width: 62px;
+  bottom: 10px;
+  opacity: 0.78;
+}
+
+/* --- 1P vs COM: 麗娜 seated at far side of table facing player --- */
+.lina-stage {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  pointer-events: none;
+  flex: 0 0 auto;
+}
+.lina-stage[hidden] {
+  display: none !important;
+}
+.lina-sprite-wrap {
+  position: relative;
+  width: 212px;
+  height: 208px;
+  filter: drop-shadow(0 8px 14px rgba(10, 0, 12, 0.72));
+  transition: transform 0.2s ease-out;
+}
+.lina-sprite {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.lina-frame-shake2 {
+  opacity: 0;
+}
+
+/* 麗娜 animations: shaking cup & peeking under cup */
+.lina-stage[data-action="shake"] .lina-sprite-wrap {
+  animation: lina-shake-bounce 0.24s ease-in-out infinite;
+}
+.lina-stage[data-action="shake"] .lina-frame-main {
+  animation: lina-shake-swap-a 0.24s steps(1, end) infinite;
+}
+.lina-stage[data-action="shake"] .lina-frame-shake2 {
+  animation: lina-shake-swap-b 0.24s steps(1, end) infinite;
+}
+.lina-stage[data-action="peek"] .lina-sprite-wrap {
+  transform: translateY(4px) scale(1.03);
+}
+@keyframes lina-shake-bounce {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-4px) rotate(1deg); }
+}
+@keyframes lina-shake-swap-a {
+  0%, 49.9% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+@keyframes lina-shake-swap-b {
+  0%, 49.9% { opacity: 0; }
+  50%, 100% { opacity: 1; }
+}
+
+.lina-speech-bubble {
+  position: relative;
+  margin-top: -14px;
+  max-width: 92%;
+  padding: 5px 10px 6px;
+  border-radius: 8px;
+  border: 1.5px solid var(--gold-mid);
+  background: rgba(24, 6, 26, 0.88);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 227, 163, 0.25);
+  z-index: 4;
+  text-align: left;
+}
+.lina-speech-bubble .com-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 1px;
+}
+.lina-speech-bubble .com-name {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gold-hi);
+}
+.lina-speech-bubble .com-cup-pill {
+  font-size: 10px;
+  padding: 1px 6px;
+}
+.lina-speech-bubble .com-speech {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--ivory);
+}
+
+/* --- Multiplayer: 2–6 player cups arranged around the table --- */
+.mp-seats {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.mp-seats[hidden] {
+  display: none !important;
+}
+.mp-seat {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 94px;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.mp-seat.is-offline {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+.mp-seat-cup-wrap {
+  position: relative;
+  width: 68px;
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.65));
+  transition: transform 0.18s ease-out;
+}
+.mp-seat-cup {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.mp-seat-dice-peek-glow {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 227, 163, 0.9) 0%, rgba(230, 48, 138, 0.45) 60%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+.mp-seat.is-peeking .mp-seat-cup-wrap {
+  transform: translateY(-9px) rotate(-11deg);
+  animation: mp-cup-peek-bob 0.85s ease-in-out infinite;
+}
+.mp-seat.is-peeking .mp-seat-dice-peek-glow {
+  opacity: 1;
+}
+@keyframes mp-cup-peek-bob {
+  0%, 100% { transform: translateY(-9px) rotate(-11deg); }
+  50% { transform: translateY(-13px) rotate(-14deg); }
+}
+
+.mp-seat-name {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 177, 92, 0.55);
+  background: rgba(20, 7, 23, 0.88);
+  color: var(--ivory);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+.mp-seat.is-turn .mp-seat-name {
+  border-color: var(--gold-hi);
+  background: linear-gradient(180deg, #b81e6c 0%, #680f3c 100%);
+  color: #fff;
+  box-shadow: 0 0 10px rgba(255, 227, 163, 0.6);
+}
+.mp-seat-peek-pill {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--gold-hi);
+  background: linear-gradient(180deg, #5d1452 0%, #2b0729 100%);
+  color: var(--gold-hi);
+  font-size: 10px;
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.7), 0 0 8px rgba(255, 227, 163, 0.45);
+  z-index: 6;
+  animation: peek-pill-pulse 1.1s ease-in-out infinite;
+}
+@keyframes peek-pill-pulse {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.05); }
+}
+
+/* Seat coordinates by total room player count (opponents only; you are at foreground bottom-center) */
+.mp-seats[data-count="2"] .mp-seat[data-slot="0"] { left: 50%; top: 15%; }
+
+.mp-seats[data-count="3"] .mp-seat[data-slot="0"] { left: 25%; top: 16%; }
+.mp-seats[data-count="3"] .mp-seat[data-slot="1"] { left: 75%; top: 16%; }
+
+.mp-seats[data-count="4"] .mp-seat[data-slot="0"] { left: 17%; top: 34%; }
+.mp-seats[data-count="4"] .mp-seat[data-slot="1"] { left: 50%; top: 12%; }
+.mp-seats[data-count="4"] .mp-seat[data-slot="2"] { left: 83%; top: 34%; }
+
+.mp-seats[data-count="5"] .mp-seat[data-slot="0"] { left: 16%; top: 38%; }
+.mp-seats[data-count="5"] .mp-seat[data-slot="1"] { left: 32%; top: 12%; }
+.mp-seats[data-count="5"] .mp-seat[data-slot="2"] { left: 68%; top: 12%; }
+.mp-seats[data-count="5"] .mp-seat[data-slot="3"] { left: 84%; top: 38%; }
+
+.mp-seats[data-count="6"] .mp-seat[data-slot="0"] { left: 15%; top: 41%; }
+.mp-seats[data-count="6"] .mp-seat[data-slot="1"] { left: 21%; top: 15%; }
+.mp-seats[data-count="6"] .mp-seat[data-slot="2"] { left: 50%; top: 9%; }
+.mp-seats[data-count="6"] .mp-seat[data-slot="3"] { left: 79%; top: 15%; }
+.mp-seats[data-count="6"] .mp-seat[data-slot="4"] { left: 85%; top: 41%; }
+.mp-seats[data-count="6"] .mp-seat { width: 82px; }
+.mp-seats[data-count="6"] .mp-seat-cup-wrap { width: 56px; height: 50px; }
+.mp-seats[data-count="6"] .mp-seat-name { font-size: 10px; max-width: 80px; padding: 1px 5px; }
+
+/* --- Center Stage Bid & 「開！」 Announcement --- */
+.bid-announce {
+  position: relative;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 58px;
+  padding: 6px 14px;
+  margin: auto 0;
+  pointer-events: none;
+  text-align: center;
+}
+.bid-announce[data-state="empty"] {
+  min-height: 36px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 177, 92, 0.35);
+  background: rgba(20, 7, 23, 0.72);
+}
+.bid-announce[data-state="empty"] .bid-announce-who {
+  display: none;
+}
+.bid-announce[data-state="empty"] .bid-announce-hero {
+  display: none;
+}
+.bid-empty-text {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.bid-announce[data-state="bid"] .bid-empty-text,
+.bid-announce[data-state="open"] .bid-empty-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.bid-announce-who {
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--gold-hi);
+  background: rgba(26, 5, 24, 0.88);
+  color: var(--gold-hi);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.bid-announce-hero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 2px 10px;
+  line-height: 1;
+}
+.bid-announce.is-pop .bid-announce-hero {
+  animation: bid-pop-in 0.34s cubic-bezier(0.2, 1.35, 0.35, 1) both;
+}
+@keyframes bid-pop-in {
+  0% { transform: scale(0.45); opacity: 0; }
+  70% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Designed PS1 Arcade Typography: thick champagne-gold outline + magenta/pink fill + depth shadow */
+.gold-stroke-text {
+  position: relative;
+  display: inline-grid;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+}
+.gold-stroke-text > .gst-stroke,
+.gold-stroke-text > .gst-fill {
+  grid-area: 1 / 1;
+  display: block;
+}
+.gold-stroke-text > .gst-stroke {
+  z-index: 1;
+  color: #f6cf82;
+  -webkit-text-stroke: 5px #f6cf82;
+  text-shadow:
+    0 3px 0 #8a5620,
+    0 5px 0 #2b061a,
+    0 8px 16px rgba(0, 0, 0, 0.9);
+}
+.gold-stroke-text > .gst-fill {
+  position: relative;
+  z-index: 2;
+  color: #ff4fa8;
+  background: linear-gradient(180deg, #ffc2e4 0%, #ff45a0 50%, #d41472 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.bid-qty-num {
+  font-size: 48px;
+}
+.bid-qty-num > .gst-stroke {
+  -webkit-text-stroke: 6px #f6cf82;
+}
+.bid-unit-txt {
+  font-size: 26px;
+}
+.bid-unit-txt > .gst-stroke {
+  -webkit-text-stroke: 3.5px #f6cf82;
+}
+.bid-face-num {
+  font-size: 34px;
+}
+.bid-face-num > .gst-stroke {
+  -webkit-text-stroke: 4px #f6cf82;
+}
+.bid-open-word {
+  font-size: 56px;
+  letter-spacing: 0.06em;
+}
+.bid-open-word > .gst-stroke {
+  -webkit-text-stroke: 6px #ffe3a3;
+}
+.lina-speech-bubble {
+  min-height: 0 !important;
+}
+.lina-speech-bubble .com-speech {
+  min-height: 0 !important;
+}
+.bid-die-icon {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  display: block;
+  filter:
+    drop-shadow(0 0 3px #ffe3a3)
+    drop-shadow(0 4px 0 #2b061a)
+    drop-shadow(0 6px 12px rgba(0, 0, 0, 0.8));
+}
+
+/* --- Player Foreground Cup & Half-Open Peek Spotlight --- */
+.player-seat {
+  position: relative;
+  z-index: 6;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  flex: 0 0 auto;
+  margin-top: auto;
+}
+.view-table.is-peeking .player-seat {
+  z-index: 20;
+}
+.view-table .cup-3d-wrap {
+  position: relative;
+  width: 132px;
+  height: 116px;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.72));
+}
+.view-table .cup-stage[data-peeking="true"] .cup-3d-wrap {
+  transform: translateY(-34px) rotate(-14deg) scale(1.06);
+}
+.view-table .cup-stage[data-peeking="true"] .cup-closed {
+  opacity: 0;
+  transform: scale(0.95);
+}
+.view-table .cup-stage[data-peeking="true"] .cup-open {
+  opacity: 1;
+  transform: scale(1);
+}
+.view-table .peek-tray {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(10px) scale(0.9);
+  width: min(94%, 340px);
+  padding: 10px 10px 8px;
+  border-radius: 12px;
+  border: 2px solid var(--gold-hi);
+  background: radial-gradient(ellipse at 50% 35%, rgba(92, 18, 56, 0.96) 0%, rgba(24, 5, 24, 0.97) 100%);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85), 0 0 22px rgba(255, 227, 163, 0.38);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 22;
+  transition: opacity 0.16s ease-out, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.view-table .cup-stage[data-peeking="true"] .peek-tray {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+.view-table .peek-dice-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  align-items: center;
+  justify-items: center;
+}
+.view-table .peek-dice-row img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.72));
+}
+.view-table .peek-summary {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--gold-hi);
+  text-align: center;
+  letter-spacing: 0.04em;
+}
+.player-seat-tag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--gold-mid);
+  background: rgba(20, 7, 23, 0.88);
+  color: var(--gold-hi);
+  font-size: 11px;
+  font-weight: 800;
+}
+.player-seat-tag.is-turn {
+  border-color: var(--gold-hi);
+  background: linear-gradient(180deg, #c91e74 0%, #6d0e3f 100%);
+  color: #fff;
+  box-shadow: 0 0 10px rgba(255, 227, 163, 0.55);
+}
+.view-table .stage-hint {
+  margin: 0;
+  font-size: 11px;
+  padding: 3px 10px;
+}
+
+/* --- iOS Touch-Safe 【看骰子】 Button --- */
+.ps1-action-btn.peek-btn {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* --- Clearly Active vs Disabled 【開】 Button --- */
+.ps1-img-btn.open-btn:not(:disabled) {
+  opacity: 1;
+  filter: none;
+  border: 2px solid var(--gold-hi);
+  background: linear-gradient(180deg, #e0217b 0%, #8a0f49 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 239, 194, 0.55),
+    inset 0 -3px 0 rgba(40, 4, 20, 0.8),
+    0 0 14px rgba(255, 92, 168, 0.55),
+    0 0 6px rgba(255, 227, 163, 0.55);
+}
+.ps1-img-btn.open-btn:not(:disabled) img {
+  filter: brightness(1.16) contrast(1.08) drop-shadow(0 0 5px rgba(255, 227, 163, 0.55));
+}
+.ps1-img-btn.open-btn:not(:disabled) span {
+  color: #fff6d6;
+  font-weight: 900;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+.ps1-img-btn.open-btn:disabled {
+  opacity: 0.34;
+  filter: grayscale(0.88) brightness(0.72);
+  border-color: #5b3b4e;
+  background: linear-gradient(180deg, #321828 0%, #1c0c16 100%);
+  box-shadow: none;
+}
+
+/* --- Compact phone height (375x667) adjustments --- */
+@media (max-height: 700px) {
+  .lina-sprite-wrap {
+    width: 148px;
+    height: 145px;
+  }
+  .lina-speech-bubble {
+    margin-top: -10px;
+    padding: 3px 8px 4px;
+  }
+  .lina-speech-bubble .com-speech {
+    font-size: 11px;
+  }
+  .view-table .cup-3d-wrap {
+    width: 106px;
+    height: 94px;
+  }
+  .view-table .cup-stage[data-peeking="true"] .cup-3d-wrap {
+    transform: translateY(-28px) rotate(-14deg) scale(1.05);
+  }
+  .view-table .peek-dice-row img {
+    width: 38px;
+    height: 38px;
+  }
+  .bid-qty-num { font-size: 38px; }
+  .bid-unit-txt { font-size: 22px; }
+  .bid-face-num { font-size: 28px; }
+  .bid-open-word { font-size: 46px; }
+  .bid-die-icon { width: 36px; height: 36px; }
+  .mp-seat-cup-wrap { width: 54px; height: 48px; }
+  .mp-seats[data-count="6"] .mp-seat-cup-wrap { width: 46px; height: 42px; }
+  .table-prop-right { width: 58px; bottom: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lina-stage[data-action="shake"] .lina-sprite-wrap,
+  .lina-stage[data-action="shake"] .lina-frame-main,
+  .lina-stage[data-action="shake"] .lina-frame-shake2,
+  .mp-seat.is-peeking .mp-seat-cup-wrap,
+  .mp-seat-peek-pill,
+  .bid-announce.is-pop .bid-announce-hero {
+    animation: none;
+  }
+}

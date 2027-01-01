@@ -1,6 +1,6 @@
 /* 良緣大話骰 PS1 Edition — Config */
 window.RYOEN_DICE_CONFIG = {
-  version: "20270102g",
+  version: "20270102i",
   dicePerPlayer: 6,
   minPlayers: 2,
   maxPlayers: 6,
@@ -19,6 +19,14 @@ window.RYOEN_DICE_CONFIG = {
       neutral: "assets/ps1/com-neutral.png",
       smirk: "assets/ps1/com-smirk.png",
       shock: "assets/ps1/com-shock.png",
+    },
+    lina: {
+      idle: "assets/ps1/lina-table-idle.png?v=20270102i",
+      shake1: "assets/ps1/lina-table-shake1.png?v=20270102i",
+      shake2: "assets/ps1/lina-table-shake2.png?v=20270102i",
+      peek: "assets/ps1/lina-table-peek.png?v=20270102i",
+      smirk: "assets/ps1/lina-table-smirk.png?v=20270102i",
+      shock: "assets/ps1/lina-table-shock.png?v=20270102i",
     },
     dice: [
       "assets/ps1/die-1.png",

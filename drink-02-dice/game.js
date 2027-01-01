@@ -30,6 +30,13 @@
     comPanel: $("com-panel"),
     comPortrait: $("com-portrait"),
     comSpeech: $("com-speech"),
+    linaShake2: $("lina-shake-2"),
+    mpSeats: $("mp-seats"),
+    bidBanner: $("bid-banner"),
+    bidAnnounceWho: $("bid-announce-who"),
+    bidAnnounceHero: $("bid-announce-hero"),
+    playerSeat: $("player-seat"),
+    playerSeatTag: $("player-seat-tag"),
     mpPanel: $("mp-panel"),
     mpRoomBadge: $("mp-room-badge"),
     mpRoundBadge: $("mp-round-badge"),
@@ -262,7 +269,12 @@
     isPeeking: false,
     isShaking: false,
     comMood: "neutral",
+    comAction: "idle",
+    comActionTimer: null,
     comLine: "",
+    lastBidAnimKey: "",
+    openCallBanner: null,
+    openDelayTimer: null,
     lastReveal: null,
     comTimer: null,
     toastTimer: null,
@@ -429,14 +441,35 @@
   function setPeeking(on) {
     var dice = getMyDice();
     if (on && (!dice || dice.length !== CFG.dicePerPlayer)) return;
-    state.isPeeking = Boolean(on);
+    var next = Boolean(on);
+    var changed = state.isPeeking !== next;
+    state.isPeeking = next;
+    el.cupStage.setAttribute("data-peeking", state.isPeeking ? "true" : "false");
     el.cupStage.classList.toggle("is-peeking", state.isPeeking);
+    el.viewTable.classList.toggle("is-peeking", state.isPeeking);
+    el.btnPeek.classList.toggle("peeking", state.isPeeking);
     if (state.isPeeking) {
       renderPeekTray();
     }
     var txt = state.isPeeking ? L().btnPeeking : L().btnPeek;
     var s1 = el.btnPeek.querySelector("span");
     if (s1) s1.textContent = txt;
+    if (changed && state.mode === "online" && state.onlineRoom && state.onlineRoom.phase === "playing") {
+      sendOnline({ type: "peek", peeking: state.isPeeking });
+    }
+  }
+
+  function setLinaAction(action) {
+    state.comAction = action || "idle";
+    if (el.comPanel) el.comPanel.setAttribute("data-action", state.comAction);
+    var lina = CFG.assets.lina || {};
+    var src = lina.idle || CFG.assets.com.neutral;
+    if (state.comAction === "shake") src = lina.shake1 || src;
+    else if (state.comAction === "peek") src = lina.peek || src;
+    else if (state.comAction === "smirk") src = lina.smirk || src;
+    else if (state.comAction === "shock") src = lina.shock || src;
+    el.comPortrait.src = src;
+    if (el.linaShake2 && lina.shake2) el.linaShake2.src = lina.shake2;
   }
 
   function renderPeekTray() {
@@ -458,14 +491,158 @@
       if (counts[f] > 0) parts.push(f + "×" + counts[f]);
     }
     var label = state.mode === "online" ? (state.onlineNick || L().you) : L().you;
-    el.peekSummary.textContent = label + " · " + parts.join("  ");
+    el.peekSummary.textContent = label + " · " + parts.join(" · ");
   }
 
-  function setComReaction(mood, line) {
+  function setComReaction(mood, line, explicitAction) {
     state.comMood = mood;
     state.comLine = line;
-    el.comPortrait.src = CFG.assets.com[mood] || CFG.assets.com.neutral;
+    var act = explicitAction || (mood === "smirk" ? "smirk" : mood === "shock" ? "shock" : "idle");
+    setLinaAction(act);
     el.comSpeech.textContent = line;
+  }
+
+  function makeGoldSpan(text, extraClass) {
+    var sp = document.createElement("span");
+    sp.className = "gold-stroke-text " + (extraClass || "");
+    var st = document.createElement("span");
+    st.className = "gst-stroke";
+    st.setAttribute("aria-hidden", "true");
+    st.textContent = text;
+    var fl = document.createElement("span");
+    fl.className = "gst-fill";
+    fl.textContent = text;
+    sp.appendChild(st);
+    sp.appendChild(fl);
+    return sp;
+  }
+
+  function renderBidAnnounce() {
+    var t = L();
+    var banner = el.bidBanner;
+    if (!banner) return;
+    if (state.openCallBanner) {
+      banner.setAttribute("data-state", "open");
+      el.bidAnnounceWho.textContent = t.openAnnounceBy(state.openCallBanner.callerName);
+      el.currentBidText.textContent = t.openAnnounceBy(state.openCallBanner.callerName);
+      var openKey = "open:" + state.openCallBanner.id;
+      if (state.lastBidAnimKey !== openKey) {
+        state.lastBidAnimKey = openKey;
+        el.bidAnnounceHero.innerHTML = "";
+        el.bidAnnounceHero.appendChild(makeGoldSpan(t.openAnnounceWord, "bid-open-word"));
+        banner.classList.remove("is-pop");
+        void banner.offsetWidth;
+        banner.classList.add("is-pop");
+      }
+      return;
+    }
+
+    if (state.currentBid) {
+      var who = playerName(state.players[state.currentBid.bidderIdx]);
+      var qty = state.currentBid.qty;
+      var face = state.currentBid.face;
+      banner.setAttribute("data-state", "bid");
+      el.bidAnnounceWho.textContent = t.bidAnnounceBy(who);
+      el.currentBidText.textContent = t.bidByFormat(who, qty, face);
+      var bidKey = "bid:" + state.currentBid.bidderIdx + ":" + qty + ":" + face + ":" + state.lang;
+      if (state.lastBidAnimKey !== bidKey) {
+        var pop = !state.lastBidAnimKey.startsWith("bid:" + state.currentBid.bidderIdx + ":" + qty + ":" + face + ":");
+        state.lastBidAnimKey = bidKey;
+        el.bidAnnounceHero.innerHTML = "";
+        var dieImg = document.createElement("img");
+        dieImg.src = CFG.assets.dice[face - 1];
+        dieImg.alt = String(face);
+        dieImg.className = "bid-die-icon pixel-art";
+        if (state.lang === "ja" || state.lang === "ko") {
+          el.bidAnnounceHero.appendChild(dieImg);
+          el.bidAnnounceHero.appendChild(makeGoldSpan(String(face) + t.bidUnitFace, "bid-face-num"));
+          el.bidAnnounceHero.appendChild(makeGoldSpan(String(qty), "bid-qty-num"));
+          el.bidAnnounceHero.appendChild(makeGoldSpan(t.bidUnitQty, "bid-unit-txt"));
+        } else {
+          el.bidAnnounceHero.appendChild(makeGoldSpan(String(qty), "bid-qty-num"));
+          el.bidAnnounceHero.appendChild(makeGoldSpan(t.bidUnitQty, "bid-unit-txt"));
+          el.bidAnnounceHero.appendChild(dieImg);
+          el.bidAnnounceHero.appendChild(makeGoldSpan(String(face) + t.bidUnitFace, "bid-face-num"));
+        }
+        if (pop) {
+          banner.classList.remove("is-pop");
+          void banner.offsetWidth;
+          banner.classList.add("is-pop");
+        }
+      }
+      return;
+    }
+
+    banner.setAttribute("data-state", "empty");
+    el.bidAnnounceWho.textContent = t.currentBidLabel;
+    el.bidAnnounceHero.innerHTML = "";
+    el.currentBidText.textContent = t.noBidYet;
+    state.lastBidAnimKey = "";
+  }
+
+  function renderMpSeats() {
+    var t = L();
+    if (state.mode !== "online" || !state.onlineRoom || !state.players.length) {
+      el.mpSeats.hidden = true;
+      el.mpSeats.innerHTML = "";
+      el.playerSeatTag.hidden = true;
+      return;
+    }
+    var n = state.players.length;
+    var myIdx = state.onlineRoom.myIdx;
+    if (myIdx < 0 || myIdx >= n) myIdx = 0;
+
+    // Update foreground player tag (you are always nearest yourself)
+    var me = state.players[myIdx];
+    el.playerSeatTag.hidden = false;
+    el.playerSeatTag.textContent = (me.isHost ? "★ " : "") + playerName(me) + (t.seatYouSuffix || "");
+    el.playerSeatTag.classList.toggle("is-turn", Boolean(me.isTurn));
+
+    // Arrange other N-1 players around the far & side edges of the table
+    el.mpSeats.hidden = false;
+    el.mpSeats.setAttribute("data-count", String(Math.min(6, Math.max(2, n))));
+    el.mpSeats.innerHTML = "";
+    var slot = 0;
+    for (var offset = 1; offset < n; offset++) {
+      var idx = (myIdx + offset) % n;
+      var p = state.players[idx];
+      var seat = document.createElement("div");
+      seat.className = "mp-seat" +
+        (p.isTurn ? " is-turn" : "") +
+        (p.peeking ? " is-peeking" : "") +
+        (p.connected === false ? " is-offline" : "");
+      seat.setAttribute("data-slot", String(slot));
+      seat.setAttribute("data-testid", "mp-seat-" + slot);
+      seat.setAttribute("data-player-name", playerName(p));
+
+      if (p.peeking) {
+        var pill = document.createElement("span");
+        pill.className = "mp-seat-peek-pill";
+        pill.setAttribute("data-testid", "mp-peek-indicator");
+        pill.textContent = t.playerPeeking(playerName(p));
+        seat.appendChild(pill);
+      }
+
+      var cupWrap = document.createElement("div");
+      cupWrap.className = "mp-seat-cup-wrap";
+      var glow = document.createElement("span");
+      glow.className = "mp-seat-dice-peek-glow";
+      cupWrap.appendChild(glow);
+      var cupImg = document.createElement("img");
+      cupImg.src = CFG.assets.cupClosed;
+      cupImg.alt = "";
+      cupImg.className = "mp-seat-cup pixel-art";
+      cupWrap.appendChild(cupImg);
+      seat.appendChild(cupWrap);
+
+      var nameEl = document.createElement("span");
+      nameEl.className = "mp-seat-name";
+      nameEl.textContent = (p.isHost ? "★ " : "") + playerName(p);
+      seat.appendChild(nameEl);
+
+      el.mpSeats.appendChild(seat);
+      slot++;
+    }
   }
 
   function renderRules() {
@@ -632,6 +809,7 @@
     el.totalDiceBadge.textContent = t.totalDiceInfo(totalDiceCount());
 
     // Panels by mode
+    el.viewTable.setAttribute("data-mode", state.mode);
     el.comPanel.hidden = state.mode !== "1p";
     el.mpPanel.hidden = state.mode !== "online";
     if (state.mode === "online" && state.onlineRoom) {
@@ -640,21 +818,20 @@
       renderMpStrip();
       if (state.onlineRoom.phase === "playing") {
         var curP = state.players[state.turnIdx];
-        el.mpTurnMsg.textContent = isMyTurnNow()
-          ? t.onlineYourTurn
-          : t.onlineWaitTurn(playerName(curP));
+        var peekingOthers = state.players.filter(function (p) { return p.peeking && p.token !== state.onlineRoom.myToken; });
+        if (peekingOthers.length) {
+          el.mpTurnMsg.textContent = t.playerPeeking(playerName(peekingOthers[0]));
+        } else {
+          el.mpTurnMsg.textContent = isMyTurnNow()
+            ? t.onlineYourTurn
+            : t.onlineWaitTurn(playerName(curP));
+        }
       } else {
         el.mpTurnMsg.textContent = "";
       }
     }
-
-    // Current bid banner
-    if (state.currentBid) {
-      var who = playerName(state.players[state.currentBid.bidderIdx]);
-      el.currentBidText.textContent = t.bidByFormat(who, state.currentBid.qty, state.currentBid.face);
-    } else {
-      el.currentBidText.textContent = t.noBidYet;
-    }
+    renderMpSeats();
+    renderBidAnnounce();
 
     // Stage hint
     if (state.isShaking) {
@@ -688,7 +865,7 @@
       el.lobbyOverlay.hidden = true;
     }
 
-    if (state.phase === "reveal" && state.lastReveal) {
+    if (state.phase === "reveal" && state.lastReveal && !state.openCallBanner) {
       renderRevealOverlay(state.lastReveal);
       el.revealOverlay.hidden = false;
     } else {
@@ -711,6 +888,10 @@
 
   function startFresh1pRound() {
     clearTimeout(state.comTimer);
+    clearTimeout(state.comActionTimer);
+    clearTimeout(state.openDelayTimer);
+    state.openCallBanner = null;
+    state.lastBidAnimKey = "";
     setPeeking(false);
     state.phase = "roll";
     state.turnIdx = 0;
@@ -731,9 +912,11 @@
 
   function handleRoll1p() {
     if (state.mode !== "1p" || state.isShaking || state.phase !== "roll") return;
+    clearTimeout(state.comActionTimer);
     setPeeking(false);
     state.isShaking = true;
     el.cupWrap.classList.add("is-shaking");
+    setLinaAction("shake");
     AudioMgr.playShake();
     renderGameUI();
 
@@ -744,8 +927,14 @@
       state.players[1].dice = rollSixDice();
       state.phase = "bid";
       state.turnIdx = 0;
-      setComReaction("smirk", L().comAfterRoll);
+      // 麗娜 lifts her cup edge toward herself to peek at her dice!
+      setComReaction("neutral", L().comAfterRoll, "peek");
       renderGameUI();
+      state.comActionTimer = setTimeout(function () {
+        if (state.mode === "1p" && state.phase === "bid" && state.comAction === "peek") {
+          setLinaAction("smirk");
+        }
+      }, 1150);
     }, CFG.shakeDurationMs);
   }
 
@@ -762,7 +951,7 @@
     if (state.turnIdx === 0) {
       state.turnIdx = 1;
       state.phase = "com_think";
-      setComReaction("neutral", L().comThinking);
+      setComReaction("neutral", L().comThinking, "peek");
       renderGameUI();
 
       state.comTimer = setTimeout(function () {
@@ -809,14 +998,20 @@
     };
 
     if (loserIdx === 1) {
-      setComReaction("shock", L().comLoseLine);
-      setTimeout(function () { AudioMgr.playWin(); }, 280);
+      setComReaction("shock", L().comLoseLine, "shock");
     } else {
-      setComReaction("smirk", L().comWinLine);
-      setTimeout(function () { AudioMgr.playLose(); }, 280);
+      setComReaction("smirk", L().comWinLine, "smirk");
     }
 
+    clearTimeout(state.openDelayTimer);
+    state.openCallBanner = { id: Date.now(), callerName: playerName(state.players[callerIdx]) };
     renderGameUI();
+    state.openDelayTimer = setTimeout(function () {
+      state.openCallBanner = null;
+      if (loserIdx === 1) AudioMgr.playWin();
+      else AudioMgr.playLose();
+      renderGameUI();
+    }, 650);
   }
 
   // --- Online Multiplayer Rooms (Cloudflare Worker + Durable Object) ---
@@ -990,6 +1185,7 @@
           connected: p.connected,
           isHost: p.isHost,
           isTurn: p.isTurn,
+          peeking: Boolean(p.peeking),
           dice: cupsByToken[p.token] || (p.token === room.myToken ? state.onlineMyDice : []),
         };
       });
@@ -1005,12 +1201,17 @@
       }
 
       if (room.phase === "lobby") {
+        clearTimeout(state.openDelayTimer);
+        state.openCallBanner = null;
         state.phase = "lobby";
         state.lastReveal = null;
       } else if (room.phase === "playing") {
         state.phase = "bid";
         state.lastReveal = null;
         if (msg.event === "round_started") {
+          clearTimeout(state.openDelayTimer);
+          state.openCallBanner = null;
+          state.lastBidAnimKey = "";
           triggerOnlineShake();
         } else if (msg.event === "bid_placed") {
           AudioMgr.playBid();
@@ -1033,10 +1234,14 @@
         if (msg.event === "opened") {
           setPeeking(false);
           AudioMgr.playOpen();
-          setTimeout(function () {
+          clearTimeout(state.openDelayTimer);
+          state.openCallBanner = { id: Date.now(), callerName: r.callerName || playerName(state.players[state.lastReveal.callerIdx]) };
+          state.openDelayTimer = setTimeout(function () {
+            state.openCallBanner = null;
             if (r.loserToken === room.myToken) AudioMgr.playLose();
             else AudioMgr.playWin();
-          }, 260);
+            renderGameUI();
+          }, 650);
         }
       }
 
@@ -1187,18 +1392,26 @@
   // --- Wire Events ---
   function bindPeekButton(btn) {
     var startPeek = function (e) {
-      if (state.isShaking || state.phase === "com_think") return;
-      e.preventDefault();
+      if (btn.disabled || state.isShaking || state.phase === "com_think") return;
+      if (e && e.preventDefault) e.preventDefault();
+      try {
+        if (e && e.pointerId != null && btn.setPointerCapture) btn.setPointerCapture(e.pointerId);
+      } catch (_) {}
       setPeeking(true);
     };
-    var endPeek = function () {
+    var endPeek = function (e) {
+      try {
+        if (e && e.pointerId != null && btn.releasePointerCapture) btn.releasePointerCapture(e.pointerId);
+      } catch (_) {}
       if (state.isPeeking) setPeeking(false);
     };
     btn.addEventListener("pointerdown", startPeek);
     btn.addEventListener("pointerup", endPeek);
-    btn.addEventListener("pointerleave", endPeek);
     btn.addEventListener("pointercancel", endPeek);
+    btn.addEventListener("lostpointercapture", endPeek);
     btn.addEventListener("blur", endPeek);
+    btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    window.addEventListener("blur", endPeek);
     btn.addEventListener("keydown", function (e) {
       if (e.key === " " || e.key === "Enter") { e.preventDefault(); setPeeking(true); }
     });

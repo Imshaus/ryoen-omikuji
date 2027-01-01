@@ -176,6 +176,7 @@ export class DiceRoom extends DurableObject {
         connected: Boolean(p.connected),
         isHost: p.token === st.hostToken,
         isTurn: st.phase === "playing" && idx === st.turnIdx,
+        peeking: Boolean(p.peeking),
         diceCount: DICE_PER_PLAYER,
       })),
     };
@@ -347,6 +348,7 @@ export class DiceRoom extends DurableObject {
       }
       for (const p of st.players) {
         p.dice = rollSixDice();
+        p.peeking = false;
       }
       st.phase = "playing";
       st.round = 1;
@@ -357,6 +359,17 @@ export class DiceRoom extends DurableObject {
       st.turnIdx = 0;
       this.saveState(st);
       this.broadcastState(st, { event: "round_started" });
+      return;
+    }
+
+    if (msg.type === "peek") {
+      if (st.phase !== "playing") return;
+      const nextPeek = Boolean(msg.peeking);
+      const p = st.players[pIdx];
+      if (Boolean(p.peeking) === nextPeek) return;
+      p.peeking = nextPeek;
+      this.saveState(st);
+      this.broadcastState(st, { event: "peek_changed" });
       return;
     }
 
@@ -375,6 +388,7 @@ export class DiceRoom extends DurableObject {
       }
       if (face === 1) st.wildActive = false;
       const p = st.players[pIdx];
+      p.peeking = false;
       st.currentBid = {
         qty,
         face,
@@ -397,6 +411,7 @@ export class DiceRoom extends DurableObject {
       const bid = st.currentBid;
       let actual = 0;
       for (const p of st.players) {
+        p.peeking = false;
         actual += countMatching(p.dice, bid.face, st.wildActive);
       }
       const bidderWins = actual >= bid.qty;
@@ -441,6 +456,7 @@ export class DiceRoom extends DurableObject {
       }
       for (const p of st.players) {
         p.dice = rollSixDice();
+        p.peeking = false;
       }
       st.phase = "playing";
       st.round += 1;
@@ -458,6 +474,7 @@ export class DiceRoom extends DurableObject {
         st.players.splice(pIdx, 1);
       } else {
         st.players[pIdx].connected = false;
+        st.players[pIdx].peeking = false;
       }
       if (st.players.length === 0) {
         this.clearState();
@@ -492,6 +509,7 @@ export class DiceRoom extends DurableObject {
     const player = st.players.find((p) => p.token === token);
     if (!player) return;
     player.connected = false;
+    player.peeking = false;
     this.ensureHost(st);
     this.saveState(st);
     this.broadcastState(st);

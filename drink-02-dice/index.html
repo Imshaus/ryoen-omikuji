@@ -8,7 +8,7 @@
   <title>良緣大話骰｜RYOEN GAMES</title>
   <link rel="icon" id="favicon" href="assets/ps1/die-1.png">
   <link rel="stylesheet" href="fonts-v3.css?v=20270102g">
-  <link rel="stylesheet" href="style.css?v=20270102h">
+  <link rel="stylesheet" href="style.css?v=20270102i">
 </head>
 <body>
   <div class="desktop-backdrop" aria-hidden="true"></div>
@@ -93,27 +93,14 @@
     <!-- VIEW 2: TABLE / GAMEPLAY SCREEN -->
     <section class="view view-table" id="view-table" data-testid="view-table" hidden>
       <img src="assets/ps1/bg-table.png" alt="" class="bg-img pixel-art" aria-hidden="true">
+      <div class="peek-vignette" id="peek-vignette" aria-hidden="true"></div>
       <div class="table-layout">
         <div class="status-strip">
           <span class="status-tag wild-tag" id="wild-badge" data-testid="wild-badge">1 點萬能中</span>
           <span class="status-tag count-tag" id="total-dice-badge">全場 12 顆骰子</span>
         </div>
 
-        <!-- Opponent Panel (1P vs COM) -->
-        <div class="opponent-card" id="com-panel" data-testid="com-panel">
-          <div class="com-portrait-wrap">
-            <img id="com-portrait" src="assets/ps1/com-neutral.png" alt="COM" class="com-portrait pixel-art">
-          </div>
-          <div class="com-dialogue-wrap">
-            <div class="com-header">
-              <span class="com-name" data-i18n="comName">麗娜 COM</span>
-              <span class="com-cup-pill" id="com-dice-pill">6 🎲</span>
-            </div>
-            <p class="com-speech" id="com-speech" data-testid="com-speech">歡迎光臨，先按「要骰」開局吧。</p>
-          </div>
-        </div>
-
-        <!-- Online Multiplayer Turn Strip -->
+        <!-- Online Multiplayer Compact Top Strip -->
         <div class="mp-turn-card" id="mp-panel" data-testid="mp-panel" hidden>
           <div class="mp-room-bar">
             <span class="mp-room-badge" id="mp-room-badge" data-testid="mp-room-badge">房號 ----</span>
@@ -123,23 +110,48 @@
           <p class="mp-turn-msg" id="mp-turn-msg" data-testid="mp-turn-msg"></p>
         </div>
 
-        <!-- Current Bid Banner -->
-        <div class="bid-banner" id="bid-banner" data-testid="bid-banner">
-          <span class="bid-banner-label" data-i18n="currentBidLabel">目前叫骰</span>
-          <strong class="bid-banner-value" id="current-bid-text" data-testid="current-bid-text">尚未叫骰（先手開叫）</strong>
-        </div>
+        <!-- Center Table Stage: 麗娜 (1P) / 2–6P Seats (MP) + Center Bid Announce + Player Cup -->
+        <div class="cup-stage" id="cup-stage" data-testid="cup-stage" data-peeking="false">
+          <img src="assets/ps1/props-glass-chips.png" alt="" class="table-prop table-prop-right pixel-art" aria-hidden="true">
 
-        <!-- Center 3D Cup & Private Peek Stage -->
-        <div class="cup-stage" id="cup-stage" data-testid="cup-stage">
-          <div class="cup-3d-wrap" id="cup-3d-wrap">
-            <img src="assets/ps1/cup-closed.png" alt="" class="cup-img cup-closed pixel-art" id="cup-closed-img">
-            <img src="assets/ps1/cup-open.png" alt="" class="cup-img cup-open pixel-art" id="cup-open-img">
+          <!-- 1P vs COM: 麗娜 facing player across table -->
+          <div class="lina-stage" id="com-panel" data-testid="com-panel" data-action="idle">
+            <div class="lina-sprite-wrap" id="lina-sprite-wrap">
+              <img id="com-portrait" src="assets/ps1/lina-table-idle.png?v=20270102i" alt="麗娜 COM" class="lina-sprite lina-frame-main pixel-art">
+              <img id="lina-shake-2" src="assets/ps1/lina-table-shake2.png?v=20270102i" alt="" class="lina-sprite lina-frame-shake2 pixel-art" aria-hidden="true">
+            </div>
+            <div class="lina-speech-bubble">
+              <div class="com-header">
+                <span class="com-name" data-i18n="comName">麗娜 COM</span>
+                <span class="com-cup-pill" id="com-dice-pill">6 🎲</span>
+              </div>
+              <p class="com-speech" id="com-speech" data-testid="com-speech">歡迎光臨，先按「要骰」開局吧。</p>
+            </div>
           </div>
-          <div class="peek-tray" id="peek-tray" data-testid="peek-tray" aria-live="polite">
-            <div class="peek-dice-row" id="peek-dice-row"></div>
-            <div class="peek-summary" id="peek-summary"></div>
+
+          <!-- Online Multiplayer: Opponent Cups around table -->
+          <div class="mp-seats" id="mp-seats" data-testid="mp-seats" hidden></div>
+
+          <!-- Center Stage Bid / OPEN Announcement -->
+          <div class="bid-announce" id="bid-banner" data-testid="bid-banner" data-state="empty">
+            <span class="bid-announce-who" id="bid-announce-who" data-testid="bid-announce-who" data-i18n="currentBidLabel">目前叫骰</span>
+            <div class="bid-announce-hero" id="bid-announce-hero" data-testid="bid-announce-hero"></div>
+            <span class="bid-empty-text" id="current-bid-text" data-testid="current-bid-text">尚未叫骰（先手開叫）</span>
           </div>
-          <p class="stage-hint" id="stage-hint">骰盅倒蓋中，按「要骰」開始搖骰</p>
+
+          <!-- Player Foreground Cup & Half-Open Peek Stage -->
+          <div class="player-seat" id="player-seat" data-testid="player-seat">
+            <div class="cup-3d-wrap" id="cup-3d-wrap">
+              <img src="assets/ps1/cup-closed.png" alt="" class="cup-img cup-closed pixel-art" id="cup-closed-img">
+              <img src="assets/ps1/cup-open.png" alt="" class="cup-img cup-open pixel-art" id="cup-open-img">
+            </div>
+            <div class="peek-tray" id="peek-tray" data-testid="peek-tray" aria-live="polite">
+              <div class="peek-dice-row" id="peek-dice-row"></div>
+              <div class="peek-summary" id="peek-summary"></div>
+            </div>
+            <span class="player-seat-tag" id="player-seat-tag" hidden></span>
+            <p class="stage-hint" id="stage-hint">骰盅倒蓋中，按「要骰」開始搖骰</p>
+          </div>
         </div>
 
         <!-- Bottom Action Dock -->
@@ -171,7 +183,7 @@
             </div>
             <div class="bid-actions-grid">
               <button type="button" class="ps1-action-btn peek-btn" id="btn-peek" data-testid="btn-peek">
-                <span data-i18n="btnPeek">長按偷看</span>
+                <span data-i18n="btnPeek">看骰子</span>
               </button>
               <button type="button" class="ps1-action-btn accent-btn" id="btn-bid" data-testid="btn-bid">
                 <span id="btn-bid-label">叫骰 2個2點</span>
@@ -288,8 +300,8 @@
     <p id="toast" class="toast" role="status" aria-live="polite" hidden data-testid="toast"></p>
   </main>
 
-  <script src="config.js?v=20270102g"></script>
-  <script src="locales.js?v=20270102g"></script>
-  <script src="game.js?v=20270102g"></script>
+  <script src="config.js?v=20270102i"></script>
+  <script src="locales.js?v=20270102i"></script>
+  <script src="game.js?v=20270102i"></script>
 </body>
 </html>
