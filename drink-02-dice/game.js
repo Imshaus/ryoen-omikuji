@@ -434,6 +434,15 @@
       if (typeof t[k] === "string") nodes[i].textContent = t[k];
     }
     renderRules();
+    var coverSub = $("cover-localized-sub");
+    if (coverSub) {
+      coverSub.hidden = state.lang === "zh";
+      coverSub.textContent = t.coverTitle;
+    }
+    var coverLogo = $("cover-logo");
+    if (coverLogo) {
+      coverLogo.setAttribute("aria-label", state.lang === "zh" ? "良緣大話骰 — RYOEN LIAR'S DICE" : "良緣大話骰 — " + t.coverTitle + " — RYOEN LIAR'S DICE");
+    }
     renderGameUI();
   }
 
