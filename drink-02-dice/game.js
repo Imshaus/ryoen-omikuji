@@ -483,7 +483,8 @@
       var img = document.createElement("img");
       img.src = CFG.assets.dice[val - 1];
       img.alt = String(val);
-      img.className = "pixel-art";
+      img.className = "pixel-art peek-die-spot";
+      img.style.setProperty("--spot", String(i));
       el.peekDiceRow.appendChild(img);
     }
     var parts = [];
@@ -515,6 +516,27 @@
     sp.appendChild(st);
     sp.appendChild(fl);
     return sp;
+  }
+
+  function renderBidButtonLabel(t) {
+    var label = el.btnBidLabel;
+    if (!label) return;
+    var q = String(state.pickerQty);
+    var f = String(state.pickerFace);
+    var lang = state.lang;
+    var parts;
+    if (lang === "ja") parts = [[t.btnBid + " ", 0], [f, 1], ["の目が ", 0], [q, 1], ["個", 0]];
+    else if (lang === "ko") parts = [[t.btnBid + " ", 0], [f, 1], [" 눈 ", 0], [q, 1], ["개", 0]];
+    else if (lang === "en") parts = [[t.btnBid + " ", 0], [q, 1], [" × ", 0], [f, 1], ["s", 0]];
+    else parts = [[t.btnBid + " ", 0], [q, 1], [" 個 ", 0], [f, 1], [" 點", 0]];
+    label.textContent = "";
+    label.setAttribute("aria-label", t.btnBid + " " + t.bidFormat(state.pickerQty, state.pickerFace));
+    for (var i = 0; i < parts.length; i++) {
+      var sp = document.createElement("span");
+      sp.className = parts[i][1] ? "bid-btn-num" : "bid-btn-txt";
+      sp.textContent = parts[i][0];
+      label.appendChild(sp);
+    }
   }
 
   function renderBidAnnounce() {
@@ -671,6 +693,14 @@
       var k = nodes[i].getAttribute("data-i18n");
       if (typeof t[k] === "string") nodes[i].textContent = t[k];
     }
+    var ariaNodes = document.querySelectorAll("[data-i18n-aria]");
+    for (var j = 0; j < ariaNodes.length; j++) {
+      var ak = ariaNodes[j].getAttribute("data-i18n-aria");
+      if (typeof t[ak] === "string") {
+        ariaNodes[j].setAttribute("aria-label", t[ak]);
+        ariaNodes[j].setAttribute("title", t[ak]);
+      }
+    }
     if (el.mpNickname && t.mpNickPlaceholder) {
       el.mpNickname.placeholder = t.mpNickPlaceholder;
     }
@@ -785,7 +815,7 @@
       faces[i].disabled = !myTurn;
     }
     var valid = isBidStrictlyHigher(state.pickerQty, state.pickerFace, state.currentBid);
-    el.btnBidLabel.textContent = t.btnBid + " " + t.bidFormat(state.pickerQty, state.pickerFace);
+    renderBidButtonLabel(t);
     el.btnQtyMinus.disabled = !myTurn;
     el.btnQtyPlus.disabled = !myTurn;
     el.btnBid.disabled = !valid || !myTurn;

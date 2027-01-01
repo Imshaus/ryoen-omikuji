@@ -8,7 +8,7 @@
   <title>良緣大話骰｜RYOEN GAMES</title>
   <link rel="icon" id="favicon" href="assets/ps1/die-1.png">
   <link rel="stylesheet" href="fonts-v3.css?v=20270102g">
-  <link rel="stylesheet" href="style.css?v=20270102i">
+  <link rel="stylesheet" href="style.css?v=20270102j">
 </head>
 <body>
   <div class="desktop-backdrop" aria-hidden="true"></div>
@@ -18,34 +18,38 @@
     <!-- Top Toolbar (Fixed Grid, 0px Layout Shift) -->
     <header class="toolbar" role="banner">
       <div class="brand-slot">
-        <span class="brand-badge" data-i18n="brandMini">良緣大話骰</span>
+        <span class="brand-logo" id="brand-logo" aria-hidden="true">
+          <img class="cover-logo-layer" data-logo-zone="base" src="assets/ps1/logo-v2-head-base.svg?v=20270102j" alt="" aria-hidden="true">
+          <img class="cover-logo-layer cover-logo-lit" data-logo-zone="c0" src="assets/ps1/logo-v2-head-c0.svg?v=20270102j" alt="" aria-hidden="true">
+          <img class="cover-logo-layer cover-logo-lit" data-logo-zone="c1" src="assets/ps1/logo-v2-head-c1.svg?v=20270102j" alt="" aria-hidden="true">
+          <img class="cover-logo-layer cover-logo-lit" data-logo-zone="c2" src="assets/ps1/logo-v2-head-c2.svg?v=20270102j" alt="" aria-hidden="true">
+          <img class="cover-logo-layer cover-logo-lit" data-logo-zone="c3" src="assets/ps1/logo-v2-head-c3.svg?v=20270102j" alt="" aria-hidden="true">
+          <img class="cover-logo-layer cover-logo-lit" data-logo-zone="c4" src="assets/ps1/logo-v2-head-c4.svg?v=20270102j" alt="" aria-hidden="true">
+          <img class="cover-logo-layer cover-logo-lit" data-logo-zone="decor" src="assets/ps1/logo-v2-head-decor.svg?v=20270102j" alt="" aria-hidden="true">
+        </span>
+        <span class="brand-badge sr-only" data-i18n="brandMini">良緣大話骰</span>
       </div>
       <nav class="tool-grid" aria-label="Game controls">
-        <button type="button" class="tool-btn" id="btn-home" data-testid="btn-home">
-          <img src="assets/ps1/ico-home.png" alt="" class="pixel-art">
-          <span data-i18n="tbHome">首頁</span>
+        <button type="button" class="tool-btn" id="btn-home" aria-label="首頁" title="首頁" data-i18n-aria="tbHome" data-testid="btn-home">
+          <img src="assets/ps1/ico-home-s.svg?v=20270102j" alt="" class="tool-ico">
         </button>
-        <button type="button" class="tool-btn" id="btn-rules" data-testid="btn-rules" aria-haspopup="dialog" aria-controls="rules-dialog">
-          <img src="assets/ps1/ico-rules.png" alt="" class="pixel-art">
-          <span data-i18n="tbRules">規則</span>
+        <button type="button" class="tool-btn" id="btn-rules" aria-label="規則" title="規則" data-i18n-aria="tbRules" data-testid="btn-rules" aria-haspopup="dialog" aria-controls="rules-dialog">
+          <img src="assets/ps1/ico-rules-s.svg?v=20270102j" alt="" class="tool-ico">
         </button>
-        <button type="button" class="tool-btn" id="btn-reset" data-testid="btn-reset" aria-haspopup="dialog" aria-controls="reset-confirm">
-          <img src="assets/ps1/ico-reset.png" alt="" class="pixel-art">
-          <span data-i18n="tbReset">重來</span>
+        <button type="button" class="tool-btn" id="btn-reset" aria-label="重來" title="重來" data-i18n-aria="tbReset" data-testid="btn-reset" aria-haspopup="dialog" aria-controls="reset-confirm">
+          <img src="assets/ps1/ico-reset-s.svg?v=20270102j" alt="" class="tool-ico">
         </button>
-        <button type="button" class="tool-btn" id="btn-sound" data-testid="btn-sound" aria-pressed="true">
+        <button type="button" class="tool-btn" id="btn-sound" aria-label="音效" title="音效" data-i18n-aria="tbSound" data-testid="btn-sound" aria-pressed="true">
           <span class="icon-wrap">
-            <img src="assets/ps1/ico-sound.png" alt="" class="pixel-art">
+            <img src="assets/ps1/ico-sound-s.svg?v=20270102j" alt="" class="tool-ico">
             <span class="mute-slash" aria-hidden="true"></span>
           </span>
-          <span data-i18n="tbSound">音效</span>
         </button>
-        <button type="button" class="tool-btn" id="btn-lang" data-testid="btn-lang">
+        <button type="button" class="tool-btn" id="btn-lang" aria-label="語言" title="語言" data-i18n-aria="tbLang" data-testid="btn-lang">
           <span class="icon-wrap">
-            <img src="assets/ps1/ico-lang.png" alt="" class="pixel-art">
+            <img src="assets/ps1/ico-lang-s.svg?v=20270102j" alt="" class="tool-ico">
             <span class="lang-chip" id="lang-chip">中</span>
           </span>
-          <span data-i18n="tbLang">語言</span>
         </button>
       </nav>
     </header>
@@ -112,13 +116,12 @@
 
         <!-- Center Table Stage: 麗娜 (1P) / 2–6P Seats (MP) + Center Bid Announce + Player Cup -->
         <div class="cup-stage" id="cup-stage" data-testid="cup-stage" data-peeking="false">
-          <img src="assets/ps1/props-glass-chips.png" alt="" class="table-prop table-prop-right pixel-art" aria-hidden="true">
 
           <!-- 1P vs COM: 麗娜 facing player across table -->
           <div class="lina-stage" id="com-panel" data-testid="com-panel" data-action="idle">
             <div class="lina-sprite-wrap" id="lina-sprite-wrap">
-              <img id="com-portrait" src="assets/ps1/lina-table-idle.png?v=20270102i" alt="麗娜 COM" class="lina-sprite lina-frame-main pixel-art">
-              <img id="lina-shake-2" src="assets/ps1/lina-table-shake2.png?v=20270102i" alt="" class="lina-sprite lina-frame-shake2 pixel-art" aria-hidden="true">
+              <img id="com-portrait" src="assets/ps1/lina-scene-idle.jpg?v=20270102j" alt="麗娜 COM" class="lina-sprite lina-frame-main pixel-art">
+              <img id="lina-shake-2" src="assets/ps1/lina-scene-shake2.jpg?v=20270102j" alt="" class="lina-sprite lina-frame-shake2 pixel-art" aria-hidden="true">
             </div>
             <div class="lina-speech-bubble">
               <div class="com-header">
@@ -141,15 +144,15 @@
 
           <!-- Player Foreground Cup & Half-Open Peek Stage -->
           <div class="player-seat" id="player-seat" data-testid="player-seat">
-            <div class="cup-3d-wrap" id="cup-3d-wrap">
-              <img src="assets/ps1/cup-closed.png" alt="" class="cup-img cup-closed pixel-art" id="cup-closed-img">
-              <img src="assets/ps1/cup-open.png" alt="" class="cup-img cup-open pixel-art" id="cup-open-img">
+            <div class="cup-3d-wrap hand-stage" id="cup-3d-wrap">
+              <img src="assets/ps1/player-tray.png?v=20270102j" alt="" class="hand-layer player-tray pixel-art" aria-hidden="true">
+              <div class="peek-dice-row" id="peek-dice-row" data-testid="peek-dice-row" aria-live="polite"></div>
+              <div class="peek-summary" id="peek-summary" data-testid="peek-summary"></div>
+    <img src="assets/ps1/player-hand-cup-idle.png?v=20270102j" alt="" class="hand-layer hand-idle pixel-art" id="cup-closed-img" aria-hidden="true">
+              <img src="assets/ps1/player-hand-cup-shake.png?v=20270102j" alt="" class="hand-layer hand-shake pixel-art" aria-hidden="true">
+              <img src="assets/ps1/player-hand-cup-lift.png?v=20270102j" alt="" class="hand-layer hand-lift pixel-art" id="cup-open-img" aria-hidden="true">
             </div>
-            <div class="peek-tray" id="peek-tray" data-testid="peek-tray" aria-live="polite">
-              <div class="peek-dice-row" id="peek-dice-row"></div>
-              <div class="peek-summary" id="peek-summary"></div>
-            </div>
-            <span class="player-seat-tag" id="player-seat-tag" hidden></span>
+                    <span class="player-seat-tag" id="player-seat-tag" hidden></span>
             <p class="stage-hint" id="stage-hint">骰盅倒蓋中，按「要骰」開始搖骰</p>
           </div>
         </div>
@@ -300,8 +303,8 @@
     <p id="toast" class="toast" role="status" aria-live="polite" hidden data-testid="toast"></p>
   </main>
 
-  <script src="config.js?v=20270102i"></script>
-  <script src="locales.js?v=20270102i"></script>
-  <script src="game.js?v=20270102i"></script>
+  <script src="config.js?v=20270102j"></script>
+  <script src="locales.js?v=20270102j"></script>
+  <script src="game.js?v=20270102j"></script>
 </body>
 </html>
