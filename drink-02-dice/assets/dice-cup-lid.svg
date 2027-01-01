@@ -1,9 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="320" height="92" viewBox="0 0 160 46">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 46">
   <defs>
-    <linearGradient id="lid" x2="0" y2="1">
-      <stop stop-color="#B0725C"/>
-      <stop offset="1" stop-color="#6A3A32"/>
+    <linearGradient id="glass">
+      <stop stop-color="#390f33"/>
+      <stop offset=".16" stop-color="#c04480"/>
+      <stop offset=".47" stop-color="#6c1749"/>
+      <stop offset=".8" stop-color="#250924"/>
+      <stop offset="1" stop-color="#a43368"/>
     </linearGradient>
   </defs>
-  <path fill="url(#lid)" d="M16 0h128a16 16 0 0 1 16 16v12a18 18 0 0 1-18 18H18A18 18 0 0 1 0 28V16A16 16 0 0 1 16 0Z"/>
+  <rect x="2" y="2" width="156" height="42" rx="16" fill="url(#glass)" stroke="#ffd2ec" stroke-width="3"/>
+  <path d="M15 13Q16 10 22 10H138M9 32H151" fill="none" stroke="#fff4fa" stroke-linecap="round" stroke-width="3"/>
+  <path d="M14 37H146" stroke="#FF7AB0" stroke-linecap="round" stroke-width="4"/>
 </svg>

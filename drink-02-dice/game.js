@@ -2,9 +2,36 @@
   "use strict";
 
   const config = window.GAME_CONFIG;
-  const { text, colors, assets, min, max, dieSize } = config;
+  const { colors, assets, min, max, dieSize } = config;
   const $ = selector => document.querySelector(selector);
   const $$ = selector => document.querySelectorAll(selector);
+  const locales = window.GAME_LOCALES;
+  const cover = $(".cover");
+  const playScreen = $(".play-screen");
+  const resetDialog = $("#reset-confirm");
+  const toast = $("#toast");
+  let toastTimer;
+  let motionState = "unsupported";
+  const langKey = "liangyuan-dice-lang";
+  const supported = ["zh", "en", "ja", "ko"];
+
+  function detectLang() {
+    try {
+      const saved = window.localStorage.getItem(langKey);
+      if (supported.includes(saved)) return saved;
+    } catch { /* 本機或隱私模式可能拒絕儲存 */ }
+    const nav = String(navigator.language || navigator.userLanguage || "").toLowerCase();
+    if (nav.startsWith("ja")) return "ja";
+    if (nav.startsWith("ko")) return "ko";
+    if (nav.startsWith("en")) return "en";
+    if (nav.startsWith("zh")) return "zh";
+    return "zh";
+  }
+
+  let lang = detectLang();
+  let locale = locales[lang];
+  let text = locale.text;
+
   const board = $(".board");
   const row = $(".dice-row");
   const stats = $(".dice-stats");
@@ -52,9 +79,6 @@
   }
 
   const fallback = {
-    logo: inlineArt('<text x="50%" y="41" fill="' + colors.primary +
-      '" font-family="sans-serif" font-weight="bold" text-anchor="middle" font-size="38">' +
-      text.logoAlt.replaceAll("&", "&amp;").replaceAll("<", "&lt;") + '</text>', 126),
     favicon: fallbackDie(5, colors.primary)
   };
   for (let face = 1; face <= 6; face++) fallback["dice" + face] = fallbackDie(face);
@@ -167,7 +191,7 @@
   }
 
   function renderSound() {
-    $("#sound").textContent = soundEnabled ? text.soundOn : text.soundOff;
+    $("#sound").setAttribute("aria-label", soundEnabled ? text.soundOn : text.soundOff);
     $("#sound").setAttribute("aria-pressed", String(soundEnabled));
   }
 
@@ -247,6 +271,7 @@
 
   function reset() {
     clearTimeout(timer);
+    toast.hidden = true;
     if (dialog.open) dialog.close();
     dice = [];
     setPhase("ready");
@@ -254,7 +279,7 @@
   }
 
   function shake() {
-    if (phase === "shaking" || dialog.open) return;
+    if (phase === "shaking" || dialog.open || resetDialog.open || !cover.hidden) return;
     setPhase("shaking");
     feedback("shake");
     dice = Array.from({ length: count }, () => 1 + Math.floor(Math.random() * 6));
@@ -265,7 +290,7 @@
   }
 
   function startPeek(id) {
-    if (phase !== "covered" || peekId !== null || dialog.open) return;
+    if (phase !== "covered" || peekId !== null || dialog.open || resetDialog.open || !cover.hidden) return;
     peekId = id;
     render();
     feedback("peek");
@@ -313,10 +338,11 @@
   }
 
   function motionStatus(status) {
+    motionState = status;
     const needsPermission = status === "need-permission";
     $("#permission").hidden = !needsPermission;
     board.classList.toggle("needs-permission", needsPermission);
-    $(".hint").textContent = text.motion[status] + " " + text.peekHint;
+    $(".hint").textContent = text.motion[status] + "\n" + text.peekHint;
   }
 
   function listenForShake() {
@@ -342,7 +368,7 @@
       const delta = Math.hypot(acc.x - last.x, acc.y - last.y, acc.z - last.z);
       last = { x: acc.x, y: acc.y, z: acc.z };
       const now = Date.now();
-      if (phase === "shaking" || dialog.open || document.hidden) return;
+      if (phase === "shaking" || dialog.open || resetDialog.open || !cover.hidden || document.hidden) return;
       if (delta > config.shakeThreshold && now - lastAt > config.shakeCooldownMs) {
         lastAt = now;
         shake();
@@ -368,26 +394,66 @@
     });
   }
 
-  function init() {
+  function fillRules() {
+    const list = $(".rules-steps");
+    list.replaceChildren();
+    text.rulesSteps.forEach((step, index) => {
+      const card = document.createElement("article");
+      card.className = "rules-step" + (step.emphasis ? " is-emphasis" : "");
+      const num = document.createElement("b");
+      num.textContent = String(index + 1);
+      const copy = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = step.title;
+      const body = document.createElement("span");
+      body.textContent = step.body;
+      copy.append(title, body);
+      card.append(num, copy);
+      list.append(card);
+    });
+  }
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => { toast.hidden = true; }, 1600);
+  }
+
+  function applyLanguage(next) {
+    lang = supported.includes(next) ? next : "zh";
+    locale = locales[lang];
+    text = locale.text;
+    try { window.localStorage.setItem(langKey, lang); }
+    catch { /* 保留本頁設定 */ }
+    document.documentElement.lang = locale.htmlLang;
     document.title = text.pageTitle;
+    $$("[data-text]").forEach(el => { el.textContent = text[el.dataset.text]; });
+    $$("[data-label]").forEach(el => el.setAttribute("aria-label", text[el.dataset.label]));
+    $$(".seg button").forEach(button => {
+      button.textContent = label(text.count, button.dataset.count);
+    });
+    $$(".lang-switch [data-lang]").forEach(button => {
+      const on = button.dataset.lang === lang;
+      button.classList.toggle("is-on", on);
+      button.setAttribute("aria-pressed", String(on));
+    });
+    fillRules();
+    renderSound();
+    motionStatus(motionState);
+    render();
+  }
+
+  function init() {
     $("#theme-color").content = colors.background;
     for (const [key, color] of Object.entries(colors)) {
       document.documentElement.style.setProperty("--" + key, color);
     }
-    $$("[data-text]").forEach(el => { el.textContent = text[el.dataset.text]; });
-    $$("[data-label]").forEach(el => el.setAttribute("aria-label", text[el.dataset.label]));
-    $(".logo").alt = text.logoAlt;
     loadArt();
-    for (const line of text.rulesLines) {
-      const li = document.createElement("li");
-      li.textContent = line;
-      $("dialog ol").append(li);
-    }
     for (let n = min; n <= max; n++) {
       const button = document.createElement("button");
       button.dataset.count = n;
       button.dataset.testid = "dice-count-" + n;
-      button.textContent = label(text.count, n);
       button.addEventListener("click", () => {
         count = n;
         save("count", count);
@@ -401,6 +467,7 @@
       endPeek();
       feedback("tap");
       dialog.showModal();
+      $(".rules-steps").scrollTop = 0;
     });
     dialog.addEventListener("click", event => {
       if (event.target !== dialog) return;
@@ -408,7 +475,35 @@
       if (event.clientX < rect.left || event.clientX > rect.right ||
           event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
     });
-    $("#reset").addEventListener("click", reset);
+    $("#reset").addEventListener("click", () => {
+      endPeek();
+      feedback("tap");
+      resetDialog.showModal();
+      $("#reset-no").focus({ preventScroll: true });
+    });
+    $("#reset-no").addEventListener("click", () => resetDialog.close());
+    $("#reset-yes").addEventListener("click", () => {
+      resetDialog.close();
+      reset();
+      showToast(text.resetDone);
+    });
+    $$(".lang-switch button").forEach(button => {
+      button.addEventListener("click", () => applyLanguage(button.dataset.lang));
+    });
+    $("#play").addEventListener("click", () => {
+      cover.hidden = true;
+      playScreen.hidden = false;
+      $(".game").dataset.screen = "play";
+      feedback("tap");
+      $("#shake").focus({ preventScroll: true });
+    });
+    $("#back").addEventListener("click", () => {
+      reset();
+      playScreen.hidden = true;
+      cover.hidden = false;
+      $(".game").dataset.screen = "cover";
+      $("#play").focus({ preventScroll: true });
+    });
     $("#sound").addEventListener("click", () => {
       soundEnabled = !soundEnabled;
       save("sound", soundEnabled);
@@ -428,8 +523,7 @@
       play("tap");
       render();
     });
-    renderSound();
-    render();
+    applyLanguage(lang);
     initMotion();
   }
 
