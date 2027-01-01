@@ -1639,3 +1639,7 @@ html[lang="ko"] .view-cover .cover-sub {
   color: var(--gold-hi);
 }
 .reveal-wait-host[hidden] { display: none; }
+
+.ps1-action-btn[hidden] { display: none !important; }
+.lobby-actions:has(#btn-lobby-start[hidden]) { grid-template-columns: 1fr; }
+
