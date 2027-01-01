@@ -3731,3 +3731,110 @@ html[lang="ja"] .view-table .bid-actions-grid {
   width: 21% !important;
   gap: 2px 3px !important;
 }
+
+
+/* v6: hard swaps only; every pose is a single fully opaque hand and cup. */
+.view-table .hand-stage .hand-layer.hand-sweep {
+  position: absolute; left: 0; top: 0;
+  width: 121.484375%; height: 113.671875%; max-width: none;
+  object-fit: fill; z-index: 4; opacity: 0; pointer-events: none;
+  filter: drop-shadow(0 8px 12px rgba(0,0,0,0.58));
+}
+.view-table .hand-stage .hand-layer,
+.view-table[data-mode="1p"] .lina-sprite {
+  transition: none !important;
+}
+.view-table .hand-stage[data-sweep] .hand-layer:not(.player-tray) {
+  opacity: 0 !important;
+  animation: none !important;
+  transform: none !important;
+}
+.view-table .hand-stage[data-sweep="c"] .hand-layer.hand-idle { opacity: 1 !important; }
+.view-table .hand-stage[data-sweep="l"] .hand-layer.hand-sweep-l { opacity: 1 !important; }
+.view-table .hand-stage[data-sweep="ml"] .hand-layer.hand-sweep-ml { opacity: 1 !important; }
+.view-table .hand-stage[data-sweep="mc"] .hand-layer.hand-sweep-mc { opacity: 1 !important; }
+.view-table .hand-stage[data-sweep="mr"] .hand-layer.hand-sweep-mr { opacity: 1 !important; }
+.view-table .hand-stage[data-sweep="r"] .hand-layer.hand-sweep-r { opacity: 1 !important; }
+
+.view-table.is-reveal-open .hand-stage .hand-layer.hand-sweep { opacity: 0 !important; }
+.view-table[data-mode="1p"] .lina-stage[data-sweep] .lina-sprite {
+  opacity: 0 !important;
+  animation: none !important;
+  transform: none !important;
+}
+.view-table[data-mode="1p"] .lina-stage[data-sweep="1"] .lina-sprite.lina-sweep-1 { opacity: 1 !important; }
+.view-table[data-mode="1p"] .lina-stage[data-sweep="2"] .lina-sprite.lina-sweep-2 { opacity: 1 !important; }
+.view-table[data-mode="1p"] .lina-stage[data-sweep="3"] .lina-sprite.lina-sweep-3 { opacity: 1 !important; }
+.view-table[data-mode="1p"] .lina-stage[data-sweep="4"] .lina-sprite.lina-sweep-4 { opacity: 1 !important; }
+.view-table[data-mode="1p"] .lina-stage[data-sweep="5"] .lina-sprite.lina-sweep-5 { opacity: 1 !important; }
+.view-table[data-mode="1p"] .lina-stage[data-sweep="6"] .lina-sprite.lina-sweep-6 { opacity: 1 !important; }
+
+.view-table[data-mode="1p"].is-reveal-open .lina-stage .lina-sprite {
+  opacity: 0 !important;
+  animation: none !important;
+}
+.view-table[data-mode="1p"].is-reveal-open .lina-stage .lina-sprite.lina-frame-open {
+  opacity: 1 !important;
+}
+
+/* Small dice on the far tabletop, in the footprint previously covered by Lina's cup. */
+.view-table[data-mode="1p"] .lina-reveal-dice {
+  position: absolute;
+  left: 0 !important; top: 0 !important;
+  width: 100% !important; height: 100%;
+  transform: none !important;
+  display: block !important;
+  z-index: 6; pointer-events: none;
+}
+.view-table[data-mode="1p"] .lina-reveal-die {
+  position: absolute;
+  display: block;
+  width: 3.93%;
+  isolation: isolate;
+  z-index: 0;
+}
+.view-table[data-mode="1p"] .lina-reveal-die::before {
+  content: "";
+  position: absolute;
+  left: -3%; width: 108%;
+  top: 66%; height: 43%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(12,0,6,.78) 0%, rgba(12,0,6,.48) 40%, rgba(12,0,6,0) 72%);
+  z-index: -1;
+}
+.view-table[data-mode="1p"] .lina-reveal-dice img {
+  position: relative;
+  width: 100%; height: auto; display: block;
+  border-radius: 2px;
+  filter: drop-shadow(0 1px 1px rgba(10,0,5,.65));
+}
+.view-table[data-mode="1p"] .lina-reveal-dice img.is-match {
+  outline: 1px solid #ffe3a3;
+  outline-offset: -1px;
+  box-shadow: 0 0 3px rgba(255,215,110,.65);
+  border-radius: 2px;
+}
+.view-table[data-mode="1p"] .lina-reveal-die:nth-child(1) { left: 42.051%; top: 75.897%; transform: rotate(-6deg) scaleY(.94); }
+.view-table[data-mode="1p"] .lina-reveal-die:nth-child(2) { left: 47.692%; top: 75.769%; transform: rotate(4deg) scaleY(.94); }
+.view-table[data-mode="1p"] .lina-reveal-die:nth-child(3) { left: 53.333%; top: 76.026%; transform: rotate(-3deg) scaleY(.94); }
+.view-table[data-mode="1p"] .lina-reveal-die:nth-child(4) { left: 43.419%; top: 81.795%; transform: rotate(5deg) scaleY(.94); }
+.view-table[data-mode="1p"] .lina-reveal-die:nth-child(5) { left: 49.060%; top: 81.923%; transform: rotate(-5deg) scaleY(.94); }
+.view-table[data-mode="1p"] .lina-reveal-die:nth-child(6) { left: 54.701%; top: 81.667%; transform: rotate(3deg) scaleY(.94); }
+
+/* The new Lina sweep sprites include the complete arms and cup.
+   Hide the legacy foreground overlay that covered their lower portions. */
+.view-table[data-mode="1p"] .lina-stage[data-action="shake"] .lina-front {
+  opacity: 0 !important;
+  transition: none !important;
+}
+.view-table[data-mode="1p"] .lina-sweep,
+.view-table[data-mode="1p"] .lina-frame-open { z-index: 3; }
+
+/* Keep the longer post-roll hint clear of the forearm on short phones. */
+@media (max-height: 740px) {
+ .view-table[data-mode="1p"] .player-seat .stage-hint {
+   left: 10px !important;
+   transform: none !important;
+   max-width: calc(100% - 140px) !important;
+ }
+}

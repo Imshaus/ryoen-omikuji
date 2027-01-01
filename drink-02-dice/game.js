@@ -481,34 +481,50 @@
 
   function startSweepAnim(onDone) {
     stopSweepAnim();
-    // Eased 10-beat tabletop fan-arc sweep (~960ms total): 2 wide sweeps + smooth brake & flat settle
-    var steps = [
-      { l: "1", p: "l", ms: 85 },
-      { l: "2", p: "c", ms: 65 },
-      { l: "3", p: "r", ms: 95 },
-      { l: "4", p: "c", ms: 70 },
-      { l: "1", p: "l", ms: 85 },
-      { l: "2", p: "c", ms: 70 },
-      { l: "3", p: "r", ms: 95 },
-      { l: "4", p: "c", ms: 85 },
-      { l: "5", p: "l", ms: 120 },
-      { l: "6", p: "c", ms: 140 },
+    // Lina keeps the approved tabletop sweep timing.
+    var linaSteps = [
+      { l: "1", ms: 85 }, { l: "2", ms: 65 }, { l: "3", ms: 95 },
+      { l: "4", ms: 70 }, { l: "1", ms: 85 }, { l: "2", ms: 70 },
+      { l: "3", ms: 95 }, { l: "4", ms: 85 }, { l: "5", ms: 120 },
+      { l: "6", ms: 140 }
     ];
-    var elapsed = 0;
-    for (var i = 0; i < steps.length; i++) {
-      (function (st) {
-        state.sweepTimers.push(setTimeout(function () {
-          if (el.comPanel && state.mode === "1p") el.comPanel.setAttribute("data-sweep", st.l);
-          if (el.cupWrap) el.cupWrap.setAttribute("data-sweep", st.p);
-        }, elapsed));
-      })(steps[i]);
-      elapsed += steps[i].ms;
+    // Discrete, fully opaque player poses; brake and settle flat in the center.
+    var playerSteps = [
+      { p: "ml", ms: 65 }, { p: "l", ms: 90 },
+      { p: "ml", ms: 55 }, { p: "mc", ms: 55 }, { p: "mr", ms: 55 },
+      { p: "r", ms: 90 },
+      { p: "mr", ms: 55 }, { p: "mc", ms: 55 }, { p: "ml", ms: 55 },
+      { p: "l", ms: 90 },
+      { p: "ml", ms: 75 }, { p: "mc", ms: 100 }, { p: "c", ms: 140 }
+    ];
+
+    function run(steps, target, key) {
+      var elapsed = 0;
+      steps.forEach(function (st, i) {
+        function apply() {
+          if (target) target.setAttribute("data-sweep", st[key]);
+        }
+        if (i === 0) apply();
+        else state.sweepTimers.push(setTimeout(apply, elapsed));
+        elapsed += st.ms;
+      });
+      return elapsed;
     }
+    var linaTime = run(linaSteps, state.mode === "1p" ? el.comPanel : null, "l");
+    var playerTime = run(playerSteps, el.cupWrap, "p");
     state.sweepTimers.push(setTimeout(function () {
       stopSweepAnim();
       if (onDone) onDone();
-    }, elapsed));
+    }, Math.max(linaTime, playerTime)));
   }
+
+  // Decode animation sprites before the first roll to avoid blank frames.
+  Array.prototype.forEach.call(
+    document.querySelectorAll(".hand-layer, .lina-sweep, .lina-frame-open"),
+    function (img) {
+      if (img.decode) img.decode().catch(function () {});
+    }
+  );
 
   function renderLinaRevealDice() {
     if (!el.linaRevealDice) return;
@@ -525,7 +541,10 @@
       if (rev && (d === rev.face || (rev.wildActive && d === 1))) {
         img.classList.add("is-match");
       }
-      el.linaRevealDice.appendChild(img);
+      var die = document.createElement("span");
+      die.className = "lina-reveal-die";
+      die.appendChild(img);
+      el.linaRevealDice.appendChild(die);
     }
   }
 
