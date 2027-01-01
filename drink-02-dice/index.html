@@ -2,60 +2,276 @@
 <html lang="zh-Hant-TW">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" id="theme-color">
-  <title></title>
-  <link rel="icon" id="favicon" href="data:,">
-  <link rel="stylesheet" href="style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" id="theme-color" content="#140717">
+  <meta name="description" content="良緣大話骰 PS1 復古 3D 版。固定 6 顆愛心骰子，支援 1P vs COM 與 2–6 人多人輪流比勝負。">
+  <title>良緣大話骰｜RYOEN GAMES</title>
+  <link rel="icon" id="favicon" href="assets/ps1/die-1.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20270102b">
 </head>
 <body>
-  <main class="game">
-    <img class="background" data-art="bg" alt="" hidden>
-    <header class="toolbar">
-      <img class="logo" data-art="logo" alt="">
-      <h1 data-text="title"></h1>
-      <button id="rules" data-text="rules" aria-haspopup="dialog" aria-controls="instructions"></button>
-      <button id="reset" data-text="reset"></button>
-      <button id="sound" aria-pressed="true"></button>
+  <div class="desktop-backdrop" aria-hidden="true"></div>
+  <main class="game" id="app" data-view="cover" data-phase="idle">
+    <div class="crt-overlay" aria-hidden="true"></div>
+
+    <!-- Top Toolbar (Fixed Grid, 0px Layout Shift) -->
+    <header class="toolbar" role="banner">
+      <div class="brand-slot">
+        <span class="brand-badge" data-i18n="brandMini">良緣大話骰</span>
+      </div>
+      <nav class="tool-grid" aria-label="Game controls">
+        <button type="button" class="tool-btn" id="btn-home" data-testid="btn-home">
+          <img src="assets/ps1/ico-home.png" alt="" class="pixel-art">
+          <span data-i18n="tbHome">首頁</span>
+        </button>
+        <button type="button" class="tool-btn" id="btn-rules" data-testid="btn-rules" aria-haspopup="dialog" aria-controls="rules-dialog">
+          <img src="assets/ps1/ico-rules.png" alt="" class="pixel-art">
+          <span data-i18n="tbRules">規則</span>
+        </button>
+        <button type="button" class="tool-btn" id="btn-reset" data-testid="btn-reset" aria-haspopup="dialog" aria-controls="reset-confirm">
+          <img src="assets/ps1/ico-reset.png" alt="" class="pixel-art">
+          <span data-i18n="tbReset">重來</span>
+        </button>
+        <button type="button" class="tool-btn" id="btn-sound" data-testid="btn-sound" aria-pressed="true">
+          <span class="icon-wrap">
+            <img src="assets/ps1/ico-sound.png" alt="" class="pixel-art">
+            <span class="mute-slash" aria-hidden="true"></span>
+          </span>
+          <span data-i18n="tbSound">音效</span>
+        </button>
+        <button type="button" class="tool-btn" id="btn-lang" data-testid="btn-lang">
+          <span class="icon-wrap">
+            <img src="assets/ps1/ico-lang.png" alt="" class="pixel-art">
+            <span class="lang-chip" id="lang-chip">中</span>
+          </span>
+          <span data-i18n="tbLang">語言</span>
+        </button>
+      </nav>
     </header>
 
-    <div class="board" data-phase="ready">
-      <div class="seg" role="group" data-label="countLabel"></div>
+    <!-- VIEW 1: COVER / START SCREEN -->
+    <section class="view view-cover" id="view-cover" data-testid="view-cover">
+      <img src="assets/ps1/bg-cover.png" alt="" class="bg-img pixel-art" aria-hidden="true">
+      <div class="cover-content">
+        <div class="cover-title-box">
+          <h1 class="cover-title" data-i18n="coverTitle">良緣大話骰</h1>
+          <p class="cover-sub" data-i18n="coverSub">RYOEN LIAR'S DICE</p>
+        </div>
+        <div class="cover-spacer"></div>
+        <div class="cover-bottom">
+          <div class="cover-pill" data-i18n="coverPill">固定 6 顆骰子 · 1 點萬能</div>
+          <div class="mode-grid">
+            <button type="button" class="mode-btn" id="btn-mode-1p" data-testid="mode-1p">
+              <img src="assets/ps1/btn-1p.png" alt="" class="mode-art pixel-art">
+              <span class="mode-name" data-i18n="mode1p">1P vs COM</span>
+              <span class="mode-sub" data-i18n="mode1pSub">單人對決</span>
+            </button>
+            <button type="button" class="mode-btn" id="btn-mode-mp" data-testid="mode-mp">
+              <img src="assets/ps1/btn-mp.png" alt="" class="mode-art pixel-art">
+              <span class="mode-name" data-i18n="modeMp">Multiplayer</span>
+              <span class="mode-sub" data-i18n="modeMpSub">多人輪流 2–6 人</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
 
-      <div class="cup" aria-hidden="true">
-        <div class="cup-art">
-          <div class="cup-body"><img data-art="cupBody" alt="" hidden></div>
-          <div class="lid"><img data-art="cupLid" alt="" hidden></div>
+    <!-- VIEW 2: TABLE / GAMEPLAY SCREEN -->
+    <section class="view view-table" id="view-table" data-testid="view-table" hidden>
+      <img src="assets/ps1/bg-table.png" alt="" class="bg-img pixel-art" aria-hidden="true">
+      <div class="table-layout">
+        <div class="status-strip">
+          <span class="status-tag wild-tag" id="wild-badge" data-testid="wild-badge">1 點萬能中</span>
+          <span class="status-tag count-tag" id="total-dice-badge">全場 12 顆骰子</span>
+        </div>
+
+        <!-- Opponent Panel (1P vs COM) -->
+        <div class="opponent-card" id="com-panel" data-testid="com-panel">
+          <div class="com-portrait-wrap">
+            <img id="com-portrait" src="assets/ps1/com-neutral.png" alt="COM" class="com-portrait pixel-art">
+          </div>
+          <div class="com-dialogue-wrap">
+            <div class="com-header">
+              <span class="com-name" data-i18n="comName">麗娜 COM</span>
+              <span class="com-cup-pill" id="com-dice-pill">6 🎲</span>
+            </div>
+            <p class="com-speech" id="com-speech" data-testid="com-speech">歡迎光臨，先按「要骰」開局吧。</p>
+          </div>
+        </div>
+
+        <!-- Multiplayer Turn Strip -->
+        <div class="mp-turn-card" id="mp-panel" data-testid="mp-panel" hidden>
+          <div class="mp-players-strip" id="mp-players-strip"></div>
+          <p class="mp-turn-msg" id="mp-turn-msg"></p>
+        </div>
+
+        <!-- Current Bid Banner -->
+        <div class="bid-banner" id="bid-banner" data-testid="bid-banner">
+          <span class="bid-banner-label" data-i18n="currentBidLabel">目前叫骰</span>
+          <strong class="bid-banner-value" id="current-bid-text" data-testid="current-bid-text">尚未叫骰（先手開叫）</strong>
+        </div>
+
+        <!-- Center 3D Cup & Private Peek Stage -->
+        <div class="cup-stage" id="cup-stage" data-testid="cup-stage">
+          <div class="cup-3d-wrap" id="cup-3d-wrap">
+            <img src="assets/ps1/cup-closed.png" alt="" class="cup-img cup-closed pixel-art" id="cup-closed-img">
+            <img src="assets/ps1/cup-open.png" alt="" class="cup-img cup-open pixel-art" id="cup-open-img">
+          </div>
+          <div class="peek-tray" id="peek-tray" data-testid="peek-tray" aria-live="polite">
+            <div class="peek-dice-row" id="peek-dice-row"></div>
+            <div class="peek-summary" id="peek-summary"></div>
+          </div>
+          <p class="stage-hint" id="stage-hint">骰盅倒蓋中，按「要骰」開始搖骰</p>
+        </div>
+
+        <!-- Bottom Action Dock -->
+        <div class="action-dock" id="action-dock">
+          <!-- PHASE: ROLL -->
+          <div class="dock-panel" id="dock-roll" data-testid="dock-roll">
+            <button type="button" class="ps1-img-btn primary-roll" id="btn-roll" data-testid="btn-roll">
+              <img src="assets/ps1/btn-roll.png" alt="" class="pixel-art">
+              <span data-i18n="btnRoll">要骰</span>
+            </button>
+          </div>
+
+          <!-- PHASE: MP PEEK AFTER ROLL -->
+          <div class="dock-panel" id="dock-mp-peek" data-testid="dock-mp-peek" hidden>
+            <div class="two-col-actions">
+              <button type="button" class="ps1-action-btn peek-btn" id="btn-mp-peek" data-testid="btn-mp-peek">
+                <span data-i18n="btnPeek">長按偷看</span>
+              </button>
+              <button type="button" class="ps1-action-btn accent-btn" id="btn-mp-next" data-testid="btn-mp-next">
+                <span data-i18n="btnPassNext">蓋回・交給下一位</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- PHASE: BIDDING -->
+          <div class="dock-panel" id="dock-bid" data-testid="dock-bid" hidden>
+            <div class="bid-picker-row">
+              <div class="qty-control" aria-label="Quantity">
+                <button type="button" class="step-btn" id="btn-qty-minus" data-testid="qty-minus" aria-label="Decrease">−</button>
+                <span class="qty-display" id="qty-display" data-testid="qty-display">2</span>
+                <button type="button" class="step-btn" id="btn-qty-plus" data-testid="qty-plus" aria-label="Increase">+</button>
+              </div>
+              <div class="face-grid" id="face-grid" role="radiogroup" aria-label="Die face">
+                <button type="button" class="face-btn" data-face="1" data-testid="face-1"><img src="assets/ps1/die-1.png" alt="1" class="pixel-art"></button>
+                <button type="button" class="face-btn" data-face="2" data-testid="face-2"><img src="assets/ps1/die-2.png" alt="2" class="pixel-art"></button>
+                <button type="button" class="face-btn" data-face="3" data-testid="face-3"><img src="assets/ps1/die-3.png" alt="3" class="pixel-art"></button>
+                <button type="button" class="face-btn" data-face="4" data-testid="face-4"><img src="assets/ps1/die-4.png" alt="4" class="pixel-art"></button>
+                <button type="button" class="face-btn" data-face="5" data-testid="face-5"><img src="assets/ps1/die-5.png" alt="5" class="pixel-art"></button>
+                <button type="button" class="face-btn" data-face="6" data-testid="face-6"><img src="assets/ps1/die-6.png" alt="6" class="pixel-art"></button>
+              </div>
+            </div>
+            <div class="bid-actions-grid">
+              <button type="button" class="ps1-action-btn peek-btn" id="btn-peek" data-testid="btn-peek">
+                <span data-i18n="btnPeek">長按偷看</span>
+              </button>
+              <button type="button" class="ps1-action-btn accent-btn" id="btn-bid" data-testid="btn-bid">
+                <span id="btn-bid-label">叫骰 2個2點</span>
+              </button>
+              <button type="button" class="ps1-img-btn open-btn" id="btn-open" data-testid="btn-open" disabled>
+                <img src="assets/ps1/btn-open.png" alt="" class="pixel-art">
+                <span data-i18n="btnOpen">開</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- PHASE: REVEAL -->
+          <div class="dock-panel" id="dock-reveal" data-testid="dock-reveal" hidden>
+            <button type="button" class="ps1-action-btn accent-btn full-btn" id="btn-next-round" data-testid="btn-next-round">
+              <span data-i18n="btnNextRound">再來一局</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      <div class="plate panel" data-testid="dice-plate">
-        <p class="plate-empty" role="status"></p>
-        <em class="peek-tag" hidden></em>
-        <div class="dice-row" hidden></div>
+      <!-- Showdown Overlay (Loser Screen) -->
+      <div class="reveal-overlay" id="reveal-overlay" data-testid="reveal-overlay" hidden>
+        <div class="reveal-card">
+          <div class="reveal-head">
+            <h2 class="reveal-title" data-i18n="resultTitle">開盅結果</h2>
+            <p class="reveal-sub" id="reveal-called-by"></p>
+          </div>
+          <div class="loser-banner" id="loser-banner" data-testid="loser-banner">
+            <img src="assets/ps1/props-glass-chips.png" alt="" class="loser-prop pixel-art">
+            <div class="loser-text-wrap">
+              <strong id="loser-text">輸家：—</strong>
+              <span id="reveal-verdict"></span>
+              <span id="reveal-actual" class="reveal-actual"></span>
+            </div>
+          </div>
+          <div class="reveal-cups-list" id="reveal-cups-list" data-testid="reveal-cups-list"></div>
+          <button type="button" class="ps1-action-btn accent-btn full-btn" id="btn-reveal-next" data-testid="btn-reveal-next">
+            <span data-i18n="btnNextRound">再來一局</span>
+          </button>
+        </div>
       </div>
-      <div class="dice-stats" data-testid="dice-stats" hidden></div>
 
-      <button id="shake" class="big-btn primary" data-text="shake" data-testid="dice-shake"></button>
-      <div class="dice-actions">
-        <button id="peek" class="big-btn" data-text="peek" data-testid="dice-peek" disabled></button>
-        <button id="open" class="big-btn" data-text="open" data-testid="dice-open" disabled></button>
+      <!-- Privacy Handoff Curtain (Multiplayer) -->
+      <div class="handoff-overlay" id="handoff-overlay" data-testid="handoff-overlay" hidden>
+        <div class="handoff-card">
+          <img src="assets/ps1/cup-closed.png" alt="" class="handoff-cup pixel-art">
+          <h2 id="handoff-title">請把手機交給 玩家 1</h2>
+          <p id="handoff-sub"></p>
+          <button type="button" class="ps1-action-btn accent-btn full-btn" id="btn-handoff-ready" data-testid="btn-handoff-ready">
+            <span data-i18n="btnReadyHandoff">我拿到了</span>
+          </button>
+        </div>
       </div>
-      <div class="switch">
-        <span id="wild-label" data-text="wild"></span>
-        <button id="wild" data-testid="dice-wild" aria-labelledby="wild-label wild"></button>
-      </div>
-      <button id="permission" data-text="permission" hidden></button>
-      <p class="hint"></p>
-    </div>
+    </section>
 
-    <dialog id="instructions" aria-labelledby="rules-title">
-      <h2 id="rules-title" data-text="rulesTitle"></h2>
-      <ol></ol>
-      <form method="dialog"><button class="big-btn primary" data-text="close" autofocus></button></form>
+    <!-- DIALOG: Multiplayer Player Count Picker (Fixed 5-col grid) -->
+    <dialog id="mp-dialog" class="ps1-dialog" aria-labelledby="mp-dialog-title" data-testid="mp-dialog">
+      <header class="dialog-head">
+        <h2 id="mp-dialog-title" data-i18n="mpSelectTitle">選擇人數</h2>
+        <p class="dialog-kicker" data-i18n="mpSelectSub">同一支手機輪流搖骰、偷看與叫骰</p>
+      </header>
+      <div class="mp-count-grid" id="mp-count-grid" role="radiogroup">
+        <button type="button" class="mp-num-btn active" data-count="2" data-testid="mp-count-2">2</button>
+        <button type="button" class="mp-num-btn" data-count="3" data-testid="mp-count-3">3</button>
+        <button type="button" class="mp-num-btn" data-count="4" data-testid="mp-count-4">4</button>
+        <button type="button" class="mp-num-btn" data-count="5" data-testid="mp-count-5">5</button>
+        <button type="button" class="mp-num-btn" data-count="6" data-testid="mp-count-6">6</button>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="ps1-action-btn" id="mp-cancel" data-testid="mp-cancel" data-i18n="cancel">取消</button>
+        <button type="button" class="ps1-action-btn accent-btn" id="mp-start" data-testid="mp-start" data-i18n="startGame">開始遊戲</button>
+      </div>
     </dialog>
+
+    <!-- DIALOG: Rules -->
+    <dialog id="rules-dialog" class="ps1-dialog rules-dialog" aria-labelledby="rules-title" data-testid="rules-dialog">
+      <header class="dialog-head">
+        <h2 id="rules-title" data-i18n="rulesTitle">遊戲規則</h2>
+        <p class="dialog-kicker" data-i18n="rulesSub">HOW TO PLAY · 大話骰</p>
+      </header>
+      <ol class="rules-cards" id="rules-cards"></ol>
+      <form method="dialog" class="dialog-close-form">
+        <button type="submit" class="ps1-action-btn accent-btn full-btn" data-testid="rules-close" data-i18n="close">關閉</button>
+      </form>
+    </dialog>
+
+    <!-- DIALOG: Reset Confirm -->
+    <dialog id="reset-confirm" class="ps1-dialog" aria-labelledby="reset-title" data-testid="reset-confirm">
+      <header class="dialog-head">
+        <h2 id="reset-title" data-i18n="resetTitle">重新開始？</h2>
+        <p class="dialog-kicker" data-i18n="resetBody">這會清空目前的叫骰進度，重新開始一局。</p>
+      </header>
+      <div class="dialog-actions">
+        <button type="button" class="ps1-action-btn" id="reset-no" data-testid="reset-no" data-i18n="cancel">取消</button>
+        <button type="button" class="ps1-action-btn accent-btn" id="reset-yes" data-testid="reset-yes" data-i18n="resetConfirm">確認重來</button>
+      </div>
+    </dialog>
+
+    <p id="toast" class="toast" role="status" aria-live="polite" hidden data-testid="toast"></p>
   </main>
-  <script src="config.js"></script>
-  <script src="game.js"></script>
+
+  <script src="config.js?v=20270102b"></script>
+  <script src="locales.js?v=20270102b"></script>
+  <script src="game.js?v=20270102b"></script>
 </body>
 </html>
