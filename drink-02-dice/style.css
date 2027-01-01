@@ -2311,3 +2311,8 @@ html[lang="ko"] .view-cover .cover-sub {
     animation: none;
   }
 }
+
+/* Center online bid announcement cleanly inside the 2–6P cup ring (zero overlap on 375x667 6P) */
+.view-table[data-mode="online"] .bid-announce {
+  transform: translateY(34px);
+}
