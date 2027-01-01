@@ -3414,3 +3414,275 @@ html[lang="ja"] .view-table .bid-actions-grid {
  -webkit-mask-image: linear-gradient(180deg,#000 0%,#000 91%,transparent 100%);
  mask-image: linear-gradient(180deg,#000 0%,#000 91%,transparent 100%);
 }
+
+
+/* =====================================================================
+ * Round 5 (v4): Unified continuous table, coherent 35° perspective,
+ * natural lower-right arm, prominent bid/open call, face selection,
+ * crisp header logo, and consistent full-screen peek darkening.
+ * ===================================================================== */
+
+/* 1. Unified 1P continuous table background anchored 1:1 with Lina sprites */
+.view-table[data-mode="1p"] {
+  background: #1e0119;
+}
+.view-table[data-mode="1p"] > .bg-img {
+  position: absolute;
+  inset: auto;
+  top: var(--bg-top, 30px);
+  left: calc((100% - var(--scene-w, 390px) * 1.333333) / 2);
+  width: calc(var(--scene-w, 390px) * 1.333333);
+  height: calc(var(--scene-w, 390px) * 2.0);
+  max-width: none;
+  object-fit: fill;
+  z-index: 0;
+  pointer-events: none;
+}
+.view-table[data-mode="online"] > .bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  filter: brightness(0.86);
+  z-index: 0;
+}
+/* Hide redundant Lina sub-backgrounds & masks — bg-table-1p-v5.webp IS the unified background! */
+.view-table[data-mode="1p"] .lina-side-fill,
+.view-table[data-mode="1p"] .lina-bg {
+  display: none !important;
+}
+.view-table[data-mode="1p"] .lina-sprite-wrap,
+.view-table[data-mode="1p"] .lina-stage.is-inset .lina-sprite-wrap {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+.view-table[data-mode="1p"] .lina-stage {
+  clip-path: none !important;
+}
+
+/* 2 & 3 & 4. Centered player tray + matching 35° perspective cup + lower-right natural arm */
+.view-table .player-art-clip {
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  top: 0;
+  bottom: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.view-table .cup-3d-wrap.hand-stage {
+  position: absolute;
+  left: calc(var(--hand-left, 0px) + 10px);
+  top: var(--hand-top, 0px);
+  width: var(--hand-size, 340px);
+  height: var(--hand-size, 340px);
+  margin: 0 !important;
+  transform: none !important;
+}
+.view-table .hand-stage .player-tray {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: fill;
+  z-index: 1;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.72));
+}
+/* Hands use extended 1244x1164 canvas anchored at (0,0) of the 1024x1024 tray coordinate space */
+.view-table .hand-stage .hand-idle,
+.view-table .hand-stage .hand-shake,
+.view-table .hand-stage .hand-lift {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 121.484375%;
+  height: 113.671875%;
+  max-width: none;
+  object-fit: fill;
+  transform-origin: 50% 62%;
+}
+.view-table .hand-stage .hand-idle { z-index: 4; opacity: 1; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.58)); }
+.view-table .hand-stage .hand-shake { z-index: 4; opacity: 0; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.58)); }
+.view-table .hand-stage .hand-lift { z-index: 5; opacity: 0; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.62)); }
+
+/* Shake ONLY the hand+cup layer, keeping the tray rock-solid on the table! */
+.view-table .hand-stage.is-shaking {
+  animation: none !important;
+}
+.view-table .hand-stage.is-shaking .hand-idle { opacity: 0; }
+.view-table .hand-stage.is-shaking .hand-shake {
+  opacity: 1;
+  animation: v5CupShake 0.16s steps(2, end) infinite;
+}
+@keyframes v5CupShake {
+  0%   { transform: translate3d(-4px, -4px, 0) rotate(-3deg); }
+  25%  { transform: translate3d(5px, -2px, 0) rotate(2.5deg); }
+  50%  { transform: translate3d(-5px, 2px, 0) rotate(-2.5deg); }
+  75%  { transform: translate3d(4px, -5px, 0) rotate(3deg); }
+  100% { transform: translate3d(-3px, -1px, 0) rotate(-2deg); }
+}
+
+/* 6 heart-pip dice centered cleanly inside the red velvet tray ellipse (cx=50.15%, cy=64.5%) */
+.view-table .hand-stage .peek-dice-row img {
+  width: 9.8%;
+  height: auto;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.68));
+}
+.view-table .hand-stage .peek-dice-row img:nth-child(1) { left: 40.5%; top: 59.8%; --rot: -8deg; }
+.view-table .hand-stage .peek-dice-row img:nth-child(2) { left: 50.3%; top: 58.6%; --rot: 5deg; }
+.view-table .hand-stage .peek-dice-row img:nth-child(3) { left: 59.8%; top: 60.0%; --rot: -4deg; }
+.view-table .hand-stage .peek-dice-row img:nth-child(4) { left: 42.2%; top: 68.8%; --rot: 7deg; }
+.view-table .hand-stage .peek-dice-row img:nth-child(5) { left: 51.5%; top: 67.9%; --rot: -6deg; }
+.view-table .hand-stage .peek-dice-row img:nth-child(6) { left: 60.8%; top: 68.6%; --rot: 4deg; }
+
+/* Hint text & peek summary sit centered at the very bottom of the player zone, above the dock, never covered by the lower-right arm */
+.view-table .stage-hint,
+.view-table .player-seat .peek-summary {
+  z-index: 10;
+  bottom: 2px !important;
+  top: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  max-width: calc(100% - 16px);
+  white-space: nowrap;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: rgba(16, 4, 18, 0.82);
+  border: 1px solid rgba(230, 177, 92, 0.28);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+/* 5. Prominent, gold-bordered, thick-stroke Bid Announcement & 開! call */
+.view-table .cup-stage .bid-announce[data-state="bid"],
+.view-table .cup-stage .bid-announce[data-state="open"] {
+  padding: 2px 10px;
+}
+.view-table .cup-stage .bid-announce[data-state="bid"] .bid-announce-hero,
+.view-table .cup-stage .bid-announce[data-state="open"] .bid-announce-hero {
+  padding: 3px 16px 4px;
+  border-radius: 14px;
+  border: 2px solid #f7cf79;
+  background: linear-gradient(180deg, rgba(46, 8, 42, 0.88) 0%, rgba(22, 4, 24, 0.94) 100%);
+  box-shadow:
+    0 0 0 1px rgba(92, 20, 62, 0.9),
+    0 0 18px rgba(230, 48, 138, 0.52),
+    0 6px 14px rgba(0, 0, 0, 0.65);
+  gap: 6px;
+}
+.view-table .cup-stage .bid-announce[data-state="open"] .bid-announce-hero {
+  border-color: #ffe3a3;
+  background: linear-gradient(180deg, rgba(132, 14, 72, 0.92) 0%, rgba(42, 5, 32, 0.96) 100%);
+  box-shadow:
+    0 0 0 1.5px rgba(255, 227, 163, 0.85),
+    0 0 26px rgba(255, 46, 155, 0.82),
+    0 8px 18px rgba(0, 0, 0, 0.72);
+  padding: 4px 24px 5px;
+}
+.view-table .cup-stage:not(.is-compact) .bid-qty-num { font-size: 42px !important; }
+.view-table .cup-stage:not(.is-compact) .bid-unit-txt { font-size: 24px !important; }
+.view-table .cup-stage:not(.is-compact) .bid-face-num { font-size: 36px !important; }
+.view-table .cup-stage:not(.is-compact) .bid-die-icon { width: 40px !important; height: 40px !important; }
+.view-table .cup-stage:not(.is-compact) .bid-open-word { font-size: 50px !important; }
+
+.view-table .cup-stage.is-compact .bid-announce[data-state="bid"] .bid-announce-hero,
+.view-table .cup-stage.is-compact .bid-announce[data-state="open"] .bid-announce-hero {
+  padding: 2px 12px 3px;
+  border-radius: 11px;
+  gap: 4px;
+}
+.view-table .cup-stage.is-compact .bid-qty-num { font-size: 31px !important; }
+.view-table .cup-stage.is-compact .bid-unit-txt { font-size: 18px !important; }
+.view-table .cup-stage.is-compact .bid-face-num { font-size: 26px !important; }
+.view-table .cup-stage.is-compact .bid-die-icon { width: 28px !important; height: 28px !important; }
+.view-table .cup-stage.is-compact .bid-open-word { font-size: 34px !important; }
+
+/* 6. Unmistakable Face Picker selected state (gold/neon frame + lift) */
+.view-table .face-btn {
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+  opacity: 0.78;
+}
+.view-table .face-btn.active,
+.view-table .face-btn.selected {
+  opacity: 1;
+  border: 2px solid #ffe3a3 !important;
+  background: linear-gradient(180deg, rgba(255, 64, 160, 0.56) 0%, rgba(168, 22, 98, 0.76) 100%) !important;
+  box-shadow:
+    0 0 0 1.5px rgba(255, 227, 163, 0.92),
+    0 0 12px rgba(255, 70, 165, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
+  transform: translateY(-2px) scale(1.04);
+  z-index: 2;
+}
+.view-table .face-btn.active img,
+.view-table .face-btn.selected img {
+  filter: drop-shadow(0 0 4px rgba(255, 227, 163, 0.85));
+}
+
+/* 7a. Header logo aspect ratio matched to clean ribbon-free SVG (720x388) */
+.brand-logo {
+  aspect-ratio: 720 / 388 !important;
+  height: 48px !important;
+}
+@media (max-width: 380px) {
+  .brand-logo { height: 44px !important; }
+}
+
+/* 7b. Consistent full-table peek darkening (no split top/bottom mismatch!) */
+.view-table.is-peeking[data-mode="1p"] .lina-stage {
+  z-index: 4 !important;
+}
+.view-table.is-peeking[data-mode="1p"] .lina-sprite-wrap,
+.view-table.is-peeking[data-mode="1p"] .lina-side-fill {
+  filter: none !important;
+}
+.view-table.is-peeking .status-strip {
+  z-index: 6 !important;
+}
+.view-table.is-peeking .cup-stage .bid-announce {
+  z-index: 8 !important;
+}
+.view-table.is-peeking .peek-vignette {
+  z-index: 15 !important;
+  background: radial-gradient(
+    ellipse 52% 28% at var(--peek-spot-x, 50%) var(--peek-spot-y, 68%),
+    rgba(255, 215, 150, 0.04) 0%,
+    rgba(18, 3, 20, 0.52) 48%,
+    rgba(6, 1, 10, 0.82) 78%,
+    rgba(4, 0, 8, 0.88) 100%
+  ) !important;
+}
+.view-table.is-peeking .player-seat {
+  z-index: 18 !important;
+}
+.view-table.is-peeking .action-dock {
+  z-index: 20 !important;
+}
+
+
+/* Final polish: keep reveal speaker pill 100% unclipped above 開! & give hint pill crisp clearance */
+.view-table .cup-stage .bid-announce {
+  overflow: visible !important;
+  gap: 3px !important;
+}
+.view-table .cup-stage .bid-announce[data-state="open"] .bid-announce-hero {
+  padding: 2px 20px 3px !important;
+}
+.view-table .cup-stage:not(.is-compact) .bid-open-word {
+  font-size: 40px !important;
+  line-height: 1.04 !important;
+}
+.view-table .cup-stage.is-compact .bid-open-word {
+  font-size: 28px !important;
+  line-height: 1.04 !important;
+}
+.view-table .stage-hint,
+.view-table .player-seat .peek-summary {
+  font-size: 11px !important;
+  padding: 2px 10px !important;
+  bottom: 3px !important;
+}

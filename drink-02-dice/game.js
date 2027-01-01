@@ -826,7 +826,7 @@
   }
 
 
-  // --- Responsive table zones: opponent -> speech -> bid -> player -> hint ---
+  // --- Responsive table zones (v5): unified continuous table + centered player ---
   var layoutPending = false;
   function layoutTable() {
     if (state.view !== "table" || el.viewTable.hidden) return;
@@ -840,50 +840,55 @@
     function set(name, value) {
       stage.style.setProperty(name, (Math.round(value * 100) / 100) + "px");
     }
+    function setView(name, value) {
+      el.viewTable.style.setProperty(name, (Math.round(value * 100) / 100) + "px");
+    }
+
     var tableBg = el.viewTable.querySelector(":scope > .bg-img");
     if (tableBg) {
       var bgSrc = state.mode === "online"
-        ? "assets/ps1/bg-table-online-v4.png?v=20270102k"
-        : "assets/ps1/bg-table-v4.png?v=20270102k";
+        ? "assets/ps1/bg-table-online-v5.webp?v=20270103a"
+        : "assets/ps1/bg-table-1p-v5.webp?v=20270103a";
       if (tableBg.getAttribute("src") !== bgSrc) tableBg.setAttribute("src", bgSrc);
     }
 
     var compact = H < 500 || window.innerHeight <= 700;
     stage.classList.toggle("is-compact", compact);
-    var gap = compact ? 4 : 6;
-    var hintH = compact ? 27 : 30;
-    var bidH = compact ? 50 : 70;
+    var gap = compact ? 3 : 5;
+    var hintH = compact ? 25 : 28;
+    var bidH = compact ? 58 : 80;
     var topEnd = 0;
 
-    // The speech bubble is positioned relative to the full-width Lina stage.
     if (state.mode === "1p") {
       var statusRect = el.viewTable.querySelector(".status-strip").getBoundingClientRect();
-      var sceneTop = statusRect.bottom - rect.top + 5;
+      var sceneTop = statusRect.bottom - rect.top + 4;
+      var bgTop = statusRect.bottom - view.top + 4;
       var fullH = W * 2 / 3;
-      var maxScene = compact ? Math.max(165, (H - sceneTop) * 0.42) : Math.max(220, (H - sceneTop) * 0.45);
+      var maxScene = compact ? Math.max(162, (H - sceneTop) * 0.40) : Math.max(216, (H - sceneTop) * 0.42);
       var sceneH = Math.min(fullH, maxScene);
       var sceneW = sceneH * 1.5;
       el.comPanel.classList.toggle("is-inset", sceneW < W - 1);
       set("--scene-top", sceneTop);
       set("--scene-h", sceneH);
       set("--scene-w", sceneW);
+      setView("--bg-top", bgTop);
+      setView("--scene-w", sceneW);
+      setView("--scene-h", sceneH);
 
       var speech = el.comPanel.querySelector(".lina-speech-bubble");
-      // Place dialogue below Lina's cup and hands, over the faded table edge.
-      var speechTop = sceneTop + sceneH * 0.91 + (compact ? 3 : 4);
-      set("--speech-top", sceneH * 0.91 + (compact ? 3 : 4));
+      var speechTop = sceneTop + sceneH * 0.91 + (compact ? 2 : 3);
+      set("--speech-top", sceneH * 0.91 + (compact ? 2 : 3));
       speechTop = Math.max(0, speechTop);
-      var speechH = speech ? speech.offsetHeight : 40;
-      var reservedSpeech = Math.max(speechH, compact ? 31 : 36);
+      var speechH = speech ? speech.offsetHeight : 38;
+      var reservedSpeech = Math.max(speechH, compact ? 30 : 35);
       topEnd = speechTop + reservedSpeech;
     } else {
       var count = Math.max(1, el.mpSeats.children.length);
       stage.style.setProperty("--mp-cols", String(count));
-      var cupH = compact ? 54 : 82;
-      if (count >= 4) cupH = compact ? 50 : 72;
+      var cupH = compact ? 52 : 78;
+      if (count >= 4) cupH = compact ? 48 : 68;
       set("--mp-cup-h", cupH);
-      // Reserve indicator space so peeking never moves the other zones.
-      var indicatorH = count >= 4 ? (compact ? 34 : 36) : (compact ? 22 : 24);
+      var indicatorH = count >= 4 ? (compact ? 32 : 34) : (compact ? 20 : 22);
       var mpH = 2 + cupH + 2 + 21 + indicatorH;
       Array.prototype.forEach.call(el.mpSeats.children, function (seat) {
         mpH = Math.max(mpH, seat.offsetHeight + 4);
@@ -897,22 +902,42 @@
     set("--bid-h", bidH);
     set("--hint-h", hintH);
 
-    var playerTop = bidTop + bidH + gap;
+    // Player art zone spans from just below bid banner down to the top edge of #action-dock (bottom: 0)
+    var playerTop = bidTop + bidH + (compact ? 2 : 4);
     set("--player-top", playerTop);
-    var avail = Math.max(60, H - playerTop - hintH);
-    var pad = 6;
-    // Tray bottom is at 96% of the square artwork.
-    var size = Math.min((avail - pad * 2) / 0.965, W * 0.98, 420);
-    size = Math.max(60, Math.floor(size));
-    var left = Math.round(W * 0.47 - size * 0.426);
-    left = Math.max(8, left);
-    var top = pad + Math.max(0, (avail - pad * 2 - size * 0.965) / 2);
+    var totalZoneH = Math.max(80, H - playerTop);
+    var availForCup = Math.max(70, totalZoneH - hintH - 4);
+
+    // Visible cup+tray vertical span in normalized [0..1] artwork:
+    // lifted cup top = 0.19, tray shadow bottom = 0.81 -> span = 0.62 of S!
+    // Scale S so 0.62 * S fits cleanly in availForCup, while keeping realistic foreground scale (~320-360px on 390w).
+    var maxSByHeight = availForCup / 0.63;
+    var maxSByWidth = compact ? Math.min(W * 0.94, 340) : Math.min(W * 0.96, 376);
+    var size = Math.min(maxSByHeight, maxSByWidth);
+    // Ensure extended forearm (1.137 * S) always reaches bottom of clip zone (totalZoneH) without floating stub!
+    var topMinForLift = 4 - size * 0.19;
+    var topMaxForTray = (totalZoneH - hintH - 4) - size * 0.81;
+    // Tight vertical rhythm: bias slightly closer to bid banner (40% of spare space above, 60% below)
+    var spare = Math.max(0, topMaxForTray - topMinForLift);
+    var top = topMinForLift + spare * 0.35;
+    // Make sure arm bottom (top + 1.137 * size) >= totalZoneH - 1
+    if (top + size * 1.137 < totalZoneH) {
+      top = Math.min(topMaxForTray, totalZoneH - size * 1.137);
+    }
+    size = Math.max(120, Math.floor(size));
+    // Dead-center the tray (tray cx = 0.5015 of S)
+    var left = Math.round((W - size) / 2);
+
     set("--hand-size", size);
     set("--hand-left", left);
     set("--hand-top", top);
-    stage.style.setProperty("--hand-art-width", "400%");
 
-    // Keep unusually long single-line hints inside their own row.
+    // Center the peek spotlight radial gradient right on the player's tray!
+    var trayScreenX = rect.left - view.left + left + size * 0.5015;
+    var trayScreenY = rect.top - view.top + playerTop + top + size * 0.645;
+    setView("--peek-spot-x", trayScreenX);
+    setView("--peek-spot-y", trayScreenY);
+
     var rows = [el.stageHint, el.peekSummary];
     rows.forEach(function (node) {
       if (!node) return;
