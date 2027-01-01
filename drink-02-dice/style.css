@@ -1329,3 +1329,63 @@ html, body {
   .view-cover .mode-btn { padding: 4px 8px 5px; gap: 1px; }
   .view-cover .mode-art { height: 34px; }
 }
+
+/* Cover v3: full heart, clear spacing and consistent logotype in all languages */
+.view-cover {
+  container-type: size;
+  background: #2d0019;
+}
+.view-cover > .bg-img,
+.view-cover .cover-content .cover-title-box {
+  --cover-w: min(105cqw, max(100cqw, 66.6667cqh));
+}
+.view-cover > .bg-img {
+  inset: 0 auto auto 50%;
+  width: var(--cover-w);
+  height: calc(var(--cover-w) * 1.5);
+  transform: translateX(-50%);
+  object-fit: contain;
+  mask-image: linear-gradient(to bottom, #000 94%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 94%, transparent 100%);
+}
+.view-cover .cover-content .cover-title-box {
+  top: calc(var(--cover-w) * .092);
+  width: min(calc(var(--cover-w) * .62), 386px);
+}
+.view-cover .cover-content:has(#cover-localized-sub:not([hidden])) .cover-title-box {
+  top: calc(var(--cover-w) * .092);
+  width: min(calc(var(--cover-w) * .62), 386px);
+}
+/* Localized title sits in the upper-left area of the heart, above the ornament. */
+.view-cover .cover-sub {
+  left: 19%;
+  top: 0;
+  padding: 2px 8px;
+  line-height: 15px;
+  font-size: 12px;
+  background: rgba(20, 7, 23, .55);
+}
+
+/* Keep the dice and table clearly visible above the controls */
+.view-cover > .bg-img {
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+.view-cover .cover-content {
+  background: linear-gradient(180deg, transparent 0%, transparent 80%, rgba(45,0,25,.35) 86%, rgba(30,3,25,.88) 100%);
+}
+.view-cover .cover-content .cover-title-box .cover-sub {
+  left: 21%;
+  top: 7%;
+}
+body {
+  font-family: "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+}
+html[lang="ja"] body,
+html[lang="ja"] .view-cover .cover-sub {
+  font-family: "Noto Sans JP", "Noto Sans TC", "Noto Sans KR", system-ui, sans-serif;
+}
+html[lang="ko"] body,
+html[lang="ko"] .view-cover .cover-sub {
+  font-family: "Noto Sans KR", "Noto Sans TC", "Noto Sans JP", system-ui, sans-serif;
+}

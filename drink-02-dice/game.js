@@ -427,6 +427,7 @@
   function applyLocale() {
     var t = L();
     document.title = t.docTitle;
+    document.documentElement.lang = ({ zh: "zh-Hant-TW", en: "en", ja: "ja", jp: "ja", ko: "ko", kr: "ko" })[state.lang] || document.documentElement.lang;
     el.langChip.textContent = t.langLabel;
     var nodes = document.querySelectorAll("[data-i18n]");
     for (var i = 0; i < nodes.length; i++) {
