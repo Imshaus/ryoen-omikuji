@@ -1143,6 +1143,11 @@
     });
   }
 
+  function onlineRoundNumber(value) {
+    var n = typeof value === "number" || (typeof value === "string" && value.trim() !== "") ? Number(value) : NaN;
+    return Number.isSafeInteger(n) && n >= 1 ? n : 1;
+  }
+
   function renderGameUI() {
     var t = L();
     el.app.setAttribute("data-view", state.view);
@@ -1164,7 +1169,7 @@
     el.mpPanel.hidden = state.mode !== "online";
     if (state.mode === "online" && state.onlineRoom) {
       el.mpRoomBadge.textContent = t.onlineRoomBadge(state.onlineRoom.code);
-      el.mpRoundBadge.textContent = t.onlineRoundLabel(Math.max(1, state.onlineRoom.round));
+      el.mpRoundBadge.textContent = t.onlineRoundLabel(onlineRoundNumber(state.onlineRoom.round));
       renderMpStrip();
       if (state.onlineRoom.phase === "playing") {
         var curP = state.players[state.turnIdx];
@@ -1173,7 +1178,7 @@
           el.mpTurnMsg.textContent = t.playerPeeking(playerName(peekingOthers[0]));
         } else {
           el.mpTurnMsg.textContent = isMyTurnNow()
-            ? t.onlineYourTurn
+            ? ""
             : t.onlineWaitTurn(playerName(curP));
         }
       } else {
@@ -1539,6 +1544,7 @@
 
     if (msg.type === "state" && msg.room) {
       var room = msg.room;
+      room.round = onlineRoundNumber(room.round);
       state.onlineRoom = room;
       state.onlineMyDice = Array.isArray(room.myDice) ? room.myDice : [];
       state.onesBroken = !room.wildActive;
