@@ -11,6 +11,7 @@ function isAllowedOrigin(origin) {
   try {
     const u = new URL(origin);
     if (u.hostname === "ryoen-games.pages.dev" || u.hostname.endsWith(".ryoen-games.pages.dev")) return true;
+    if (u.hostname === "ryoenlove-games.pages.dev" || u.hostname.endsWith(".ryoenlove-games.pages.dev")) return true;
     if (u.hostname === "127.0.0.1" || u.hostname === "localhost") return true;
   } catch (_) {}
   return false;
